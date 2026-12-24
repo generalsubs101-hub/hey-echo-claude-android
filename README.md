@@ -27,8 +27,9 @@ after it, so talk in a meeting does not start a call.
 - [Shizuku](https://shizuku.rikka.app/), a free app that lets Hey Echo press the assistant key. No root needed.
 - For phone control only: a free [ngrok](https://ngrok.com/) account, and a Claude plan that allows custom connectors.
 
-**Tested on one phone only: a Samsung S24+ with Android 17.** Other phones should work, but automatic unlock and hiding
-Claude's window are the parts most likely to behave differently.
+**Tested on two phones:** a Samsung S24+ with Android 17 (everything) and an Honor X9 with Android 13 (calls, greeting, hidden window and
+the eyes; not phone control or automatic unlock). Other phones should work, but automatic unlock and hiding Claude's window are the parts
+most likely to behave differently.
 
 ## Install
 
@@ -79,6 +80,7 @@ Never share the token or the key. Whoever has the key can use your phone during 
 | --- | --- |
 | Nothing happens on the phrase | Check that all Setup lines have a tick. Say the phrase alone and pause. |
 | It hears the phrase only sometimes | Press **Try it** under Wake word and say the phrase. The app learns how you say it. |
+| It stops answering after a while | Some phones close apps to save battery. Let Hey Echo and Shizuku run in the background in the phone's battery settings. |
 | "Shizuku is off" | Turn on Wi-Fi, open Shizuku and press Start. |
 | The assistant opens without a voice call | Open Claude's settings and check what its assistant starts with. |
 | Calls don't start while the phone is locked | Turn on "Allow while this phone is locked" in Claude's settings. |

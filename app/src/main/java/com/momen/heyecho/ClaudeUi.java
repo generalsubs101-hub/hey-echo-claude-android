@@ -373,15 +373,42 @@ public class ClaudeUi extends AccessibilityService {
         return lp;
     }
 
-    /** Camera centre + radius in screen pixels (from the display cutout), or a top-centre guess. */
-    private static float[] camera(WindowManager wm, float dp) {
+    /**
+     * Camera centre + radius in screen pixels, or a top-centre guess. Phones report the camera hole as a box that starts at the
+     * screen's top edge: its sides are exact, but the hole can be anywhere in its height. Phones line up their status bar
+     * with the hole, so the clock tells how high it is.
+     */
+    private float[] camera(WindowManager wm, float dp) {
         WindowMetrics m = wm.getMaximumWindowMetrics();
         Rect b = m.getBounds();
         DisplayCutout dc = m.getWindowInsets().getDisplayCutout();
         if (dc != null) for (Rect r : dc.getBoundingRects())
-            if (r.top <= 2 && r.width() > 0 && r.width() < b.width() / 3)
-                return new float[]{r.exactCenterX(), r.exactCenterY(), Math.min(r.width(), r.height()) / 2f};
+            if (r.top <= 2 && r.width() > 0 && r.width() < b.width() / 3) {
+                float radius = Math.min(r.width(), r.height()) / 2f, y = r.exactCenterY(), clock = clockY(r);
+                Prefs prefs = new Prefs(this);
+                String phone = r.toShortString();
+                if (clock > 0) prefs.setClockY(phone, clock); else clock = prefs.clockY(phone);   // hidden in full-screen apps
+                if (clock > 0 && Math.abs(clock - y) > 2 * dp) y = Math.max(r.top + radius, Math.min(r.bottom - radius, clock));
+                Log.i(EchoService.TAG, "camera hole box " + phone + ", clock at " + clock + ", ring at " + y);
+                return new float[]{r.exactCenterX(), y, radius};
+            }
         return new float[]{b.width() / 2f, 14 * dp, 6 * dp};
+    }
+
+    /** Middle of the status bar clock if it is on screen beside the camera hole, else 0. */
+    private float clockY(Rect hole) {
+        try {
+            for (AccessibilityWindowInfo w : getWindows()) {
+                AccessibilityNodeInfo root = w.getType() == AccessibilityWindowInfo.TYPE_SYSTEM ? w.getRoot() : null;
+                if (root == null) continue;
+                for (AccessibilityNodeInfo n : root.findAccessibilityNodeInfosByViewId("com.android.systemui:id/clock")) {
+                    Rect c = new Rect();
+                    n.getBoundsInScreen(c);
+                    if (n.isVisibleToUser() && c.height() > 0 && c.exactCenterY() < hole.bottom) return c.exactCenterY();
+                }
+            }
+        } catch (RuntimeException e) { Log.w(EchoService.TAG, "status bar clock not read", e); }
+        return 0;
     }
 
     // ------------------------------------------------------------ Shizuku

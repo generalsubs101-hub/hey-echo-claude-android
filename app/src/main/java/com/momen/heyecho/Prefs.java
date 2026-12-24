@@ -60,6 +60,10 @@ final class Prefs {
         p.edit().putStringSet("sounds " + phrase, s).apply();
     }
 
+    /** Height of the status bar clock on this screen, last time it was seen (see ClaudeUi.camera). */
+    float clockY(String screen) { return p.getFloat("clock " + screen, 0); }
+    void setClockY(String screen, float y) { p.edit().putFloat("clock " + screen, y).apply(); }
+
     static String clean(String s) {
         return s.toLowerCase(Locale.ROOT).replaceAll("[^a-z' ]", " ").trim().replaceAll("\\s+", " ");
     }
