@@ -32,6 +32,7 @@ public class MainActivity extends Activity {
     private float dp;
     private boolean isResumed;
     private String shown = Internet.status;
+    private boolean eyesShown;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -68,6 +69,7 @@ public class MainActivity extends Activity {
     private void showLink() {
         if (!isResumed) return;
         if (!Internet.status.equals(shown)) { shown = Internet.status; link.setText(shown); }
+        if (eyesShown != (ClaudeUi.instance != null)) showChecks();
         link.postDelayed(this::showLink, 1000);
     }
 
@@ -91,7 +93,8 @@ public class MainActivity extends Activity {
         prefs.setWakeOn(on);
         if (on) { startListener(); return; }
         ClaudeUi ui = ClaudeUi.instance;
-        if (ui != null && ui.inCall()) new Thread(ui::endCall, "HeyEchoOff").start();
+        // The call's own notification ends it even while Android has the accessibility service switched off.
+        new Thread(() -> { if (!CallNotice.end() && ui != null && ui.inCall()) ui.endCall(); }, "HeyEchoOff").start();
         stopService(new Intent(this, EchoService.class));
     }
 
@@ -101,7 +104,7 @@ public class MainActivity extends Activity {
         page.addView(label("Hey Echo", 28, TEXT));
 
         LinearLayout power = card(page, "On / off");
-        Switch on = new Switch(this);
+        Switch on = toggle();
         on.setTextSize(18);
         on.setTextColor(TEXT);
         on.setMinHeight(px(56));
@@ -147,7 +150,7 @@ public class MainActivity extends Activity {
         wake.addView(note);
 
         LinearLayout greet = card(page, "Greeting");
-        Switch hello = new Switch(this);
+        Switch hello = toggle();
         hello.setText("Claude greets me first");
         hello.setTextSize(16);
         hello.setTextColor(TEXT);
@@ -158,7 +161,7 @@ public class MainActivity extends Activity {
         greet.addView(label("The phone asks Claude for it silently when the call opens.", 14, DIM));
 
         LinearLayout control = card(page, "Phone control");
-        Switch hands = new Switch(this);
+        Switch hands = toggle();
         hands.setText("Let Claude use my phone");
         hands.setTextSize(16);
         hands.setTextColor(TEXT);
@@ -167,7 +170,16 @@ public class MainActivity extends Activity {
         hands.setOnCheckedChangeListener((v, c) -> { prefs.setControl(c); controlChanged(); });
         control.addView(hands);
         control.addView(label("Only during a Hey Echo call, and only with the phone unlocked (see below). Claude then sees your screen and can tap and type. "
-                + "It cannot use banking, payment or password apps, and must ask before it sends, buys or deletes.", 14, DIM));
+                + "It cannot use banking, payment or password apps.", 14, DIM));
+        Switch ask = toggle();
+        ask.setText("Ask me again before sending or deleting");
+        ask.setTextSize(16);
+        ask.setTextColor(TEXT);
+        ask.setMinHeight(px(48));
+        ask.setChecked(prefs.askFirst());
+        ask.setOnCheckedChangeListener((v, c) -> prefs.setAskFirst(c));
+        control.addView(ask);
+        control.addView(label("Off: what you ask for is done at once. Works from your next call.", 14, DIM));
         TextView copied = label("The key is what lets Claude in. Paste it only into Claude's connector page.", 14, DIM);
         LinearLayout keys = new LinearLayout(this);
         keys.addView(button("Copy key", v -> { copyKey(prefs.key()); copied.setText("Copied. Paste it only into Claude's connector page."); }));
@@ -204,7 +216,7 @@ public class MainActivity extends Activity {
 
         Unlocker lock = new Unlocker(this);
         LinearLayout open = card(page, "Automatic unlock");
-        autoUnlock = new Switch(this);
+        autoUnlock = toggle();
         autoUnlock.setText("Unlock my phone when I say my phrase");
         autoUnlock.setTextSize(16);
         autoUnlock.setTextColor(TEXT);
@@ -279,6 +291,7 @@ public class MainActivity extends Activity {
 
     /** One line per thing the phone still needs; tapping a missing one opens the right place. */
     private void showChecks() {
+        eyesShown = ClaudeUi.instance != null;
         while (checks.getChildCount() > 1) checks.removeViewAt(1);
         check("Microphone", granted(PERMS[0]), () -> requestPermissions(PERMS, 1));
         check("Camera, for \"eyes up\"", granted(PERMS[2]), () -> requestPermissions(PERMS, 1));
@@ -286,8 +299,11 @@ public class MainActivity extends Activity {
         check("Shizuku allowed", Shell.ready(), Shell::askPermission);
         check("Notification access, to mute with Claude hidden", CallNotice.ready(),
                 () -> open(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
-        check("Accessibility, for the camera eyes", ClaudeUi.instance != null,
-                () -> open(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
+        boolean allowed = Shell.eyesAllowed(this) && Shell.ready();   // switched on, only not running: no need for Android's settings
+        check(allowed && !eyesShown ? "Camera eyes are restarting" : "Accessibility, for the camera eyes", eyesShown, () -> {
+            if (allowed) new Thread(() -> Shell.restartEyes(this)).start();
+            else open(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+        });
         String assistant = String.valueOf(Settings.Secure.getString(getContentResolver(), "assistant"));
         check("Claude is the default assistant", assistant.startsWith("com.anthropic."),
                 () -> open(new Intent(Settings.ACTION_VOICE_INPUT_SETTINGS)));
@@ -351,6 +367,16 @@ public class MainActivity extends Activity {
         e.setSaveEnabled(false);
         e.setBackgroundTintList(ColorStateList.valueOf(ACCENT));
         return e;
+    }
+
+    /** A switch in this app's own colours: some phones (Samsung) otherwise draw it nearly black on the dark card. */
+    private Switch toggle() {
+        Switch s = new Switch(this);
+        int[][] states = {{android.R.attr.state_checked}, {}};
+        s.setThumbTintList(new ColorStateList(states, new int[]{ACCENT, Color.rgb(185, 180, 174)}));
+        s.setTrackTintList(new ColorStateList(states, new int[]{Color.rgb(122, 74, 56), Color.rgb(96, 91, 87)}));
+        s.setTrackTintMode(android.graphics.PorterDuff.Mode.SRC_IN);
+        return s;
     }
 
     private Button button(String s, View.OnClickListener l) {

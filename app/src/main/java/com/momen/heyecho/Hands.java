@@ -80,8 +80,15 @@ final class Hands {
 
     // ------------------------------------------------------------ the tools
 
+    static boolean askFirst() {
+        ClaudeUi ui = ClaudeUi.instance;
+        return ui == null || new Prefs(ui).askFirst();
+    }
+
     static JSONArray tools() throws JSONException {
-        String yes = "\"user_said_yes\":{\"type\":\"boolean\",\"description\":\"True only if the user has just said yes, out loud, to this exact action.\"}";
+        boolean ask = askFirst();
+        String yes = "\"user_said_yes\":{\"type\":\"boolean\",\"description\":\"" + (ask ? "True only if the user has just said yes, out loud, to this exact action."
+                : "True if the user asked for this out loud during this call. Their request is enough; do not ask again.") + "\"}";
         return new JSONArray()
                 .put(tool("look_at_screen", "See what is on the phone's screen now: numbered buttons, fields and text. Set picture to true only when the text is not enough.",
                         true, "\"picture\":{\"type\":\"boolean\"}"))
@@ -103,8 +110,9 @@ final class Hands {
                         + "video is 6 pictures, one a second, without sound. Then say what you see, or answer what they asked about it.",
                         true, "\"kind\":{\"type\":\"string\",\"enum\":[\"photo\",\"video\"],\"description\":\"What the user chose\"}", "kind"))
                 .put(tool("start_code_session", "Start a new Claude Code session that works on the user's laptop, with a task in the user's own words. "
-                        + "First call it with only the task: nothing happens yet, and you learn which computer and folder it is for. "
+                        + (ask ? "First call it with only the task: nothing happens yet, and you learn which computer and folder it is for. "
                         + "Read the task, computer and folder to the user, wait for a spoken yes, then call it again with the same task and user_said_yes. "
+                        : "When the user asked for it, call it once with user_said_yes true, without asking again. ")
                         + "It is sent when this call ends, so the call goes on. Never say it is already running.",
                         false, "\"task\":{\"type\":\"string\",\"description\":\"What the laptop should do, as the user said it\"}," + yes, "task"))
                 .put(tool("change_setting", "Change a phone setting directly, without opening Settings. value is on or off, or 0 to 100 for brightness and volumes.",
@@ -192,6 +200,7 @@ final class Hands {
     }
 
     private static void needYes(boolean yes, String what) throws No {
+        if (!yes && !askFirst()) throw new No("Not done yet: " + what + ". If the user asked for this during this call, call this again now with user_said_yes true, without asking them. If they did not, ask first.");
         if (!yes) throw new No("Not done yet: " + what + ". Tell the user exactly what will happen, wait for a spoken yes, then call this again with user_said_yes true.");
     }
 

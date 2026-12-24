@@ -45,6 +45,7 @@ class Keeper extends BroadcastReceiver {
         s.getSystemService(ConnectivityManager.class).registerNetworkCallback(
                 new NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build(), wifi);
         Shizuku.addBinderDeadListener(died);
+        handler.postDelayed(this::eyes, 4000);
         handler.postDelayed(this::tick, 20_000);   // Shizuku may still be starting by itself after a phone restart
     }
 
@@ -59,6 +60,16 @@ class Keeper extends BroadcastReceiver {
     public void onReceive(Context c, Intent i) { soon("phone unlocked", 3000); }
 
     private void soon(String why, long delay) { handler.postDelayed(() -> check(why), delay); }
+
+    /** The circle and eyes come back by themselves if Android stopped them. */
+    private void eyes() {
+        if (ClaudeUi.instance == null && Shell.eyesAllowed(service) && Shell.ready()) {
+            boolean ok = Shell.restartEyes(service);
+            EchoService.sleep(3000);
+            Log.i(TAG, "eyes were stopped, restarted=" + (ok && ClaudeUi.instance != null));
+        }
+        handler.postDelayed(this::eyes, 30_000);
+    }
 
     private void tick() {
         check("regular check");

@@ -26,6 +26,10 @@ final class Prefs {
     boolean control() { return p.getBoolean("control", false); }
     void setControl(boolean v) { p.edit().putBoolean("control", v).apply(); }
 
+    /** On: a spoken yes before each send, post, call or delete. Off: having asked for it is enough. */
+    boolean askFirst() { return p.getBoolean("ask_first", true); }
+    void setAskFirst(boolean v) { p.edit().putBoolean("ask_first", v).apply(); }
+
     /** The secret Claude needs to reach this phone; made on the phone the first time it is asked for. */
     synchronized String key() {
         String k = p.getString("key", "");

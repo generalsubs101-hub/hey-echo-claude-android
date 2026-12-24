@@ -107,7 +107,7 @@ public class EchoService extends Service {
         if (internet != null) { internet.close(); internet = null; }
         if (link != null) { link.close(); link = null; }
         if (!prefs.control()) return;
-        try { link = new PhoneLink(prefs.key()); } catch (IOException e) { Log.e(TAG, "phone control could not start", e); return; }
+        link = new PhoneLink(prefs.key());
         if (!prefs.address().isEmpty() && !prefs.token().isEmpty()) internet = new Internet(prefs.token(), prefs.address());
     }
 
