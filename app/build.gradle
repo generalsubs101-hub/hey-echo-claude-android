@@ -1,0 +1,37 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.momen.heyecho'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.momen.heyecho'
+        minSdk 31
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+        ndk { abiFilters 'arm64-v8a' }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.debug   // the key on this computer; needs no password file
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    lint { checkReleaseBuilds false }
+    aaptOptions { noCompress 'mdl', 'fst', 'conf', 'int', 'mat', 'txt', 'ie', 'dubm', 'carpa' }
+}
+
+dependencies {
+    implementation files('libs/ngrok-java-1.1.1.jar', 'libs/ngrok-java-native-1.1.1-classes.jar')   // engine: jniLibs; loader: com/ngrok/Runtime.java
+    implementation 'com.alphacephei:vosk-android:0.3.47'
+    implementation 'dev.rikka.shizuku:api:13.1.5'
+    implementation 'dev.rikka.shizuku:provider:13.1.5'
+}

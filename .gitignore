@@ -1,0 +1,10 @@
+.gradle/
+build/
+local.properties
+app/src/main/assets/model/
+*.apk
+*.jks
+*.keystore
+__pycache__/
+cue_tmp.mp3
+docs/checklist.html

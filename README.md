@@ -1,0 +1,101 @@
+# Hey Echo for Android
+
+Say **"Hey Echo"** and a voice call with Claude starts, hands-free. Claude's own app does the talking. This app adds the wake
+phrase, two eyes beside your front camera, and hands: during the call Claude can use your phone for you.
+
+It is a personal project, not made or supported by Anthropic.
+
+## What it does
+
+| Say or do | What happens |
+| --- | --- |
+| "Hey Echo" | A new Claude call opens and Claude greets you. Its window stays hidden. |
+| "Mute yourself" / "Unmute" | Switches the microphone. A double tap on the camera does the same. |
+| "Eyes up" (during a call) | Claude asks "Photo or video?", then looks through the back camera. |
+| "Open Spotify", "Turn on location" | Claude opens apps, taps, scrolls, types and changes settings. |
+| "Start a Code session" | Sends a task to Claude Code on your computer when the call ends. |
+| "Thank you, goodbye" | The call ends and the eyes wink. |
+
+You can choose your own wake phrase. It is heard on the phone itself, without internet.
+
+## What you need
+
+- An Android phone with **Android 12 or newer** and a **64-bit ARM** processor (nearly all phones since 2018).
+- The phone and the Claude app set to **English**. The app looks for buttons by their English names.
+- The [Claude app](https://play.google.com/store/apps/details?id=com.anthropic.claude), signed in, with voice.
+- [Shizuku](https://shizuku.rikka.app/), a free app that lets Hey Echo press the assistant key. No root needed.
+- For phone control only: a free [ngrok](https://ngrok.com/) account, and a Claude plan that allows custom connectors.
+
+**Tested on one phone only: a Samsung S24+ with Android 17.** Other phones should work, but automatic unlock and hiding
+Claude's window are the parts most likely to behave differently.
+
+## Install
+
+1. On the phone, download the `.apk` file from [Releases](../../releases/latest) and open it. Allow your browser to install apps if Android asks.
+2. Install **Shizuku** and start it. On its main page choose **Start via Wireless debugging** and follow its steps
+   (you turn on Developer options and pair once).
+3. Open **Claude** and make one voice call, so it can ask for the microphone.
+4. Open **Hey Echo**. The **Setup** card lists what is missing. Tap each line until all have a tick:
+   - Microphone and camera
+   - Shizuku running, and Shizuku allowed
+   - Notification access
+   - Accessibility
+   - Claude as the default assistant
+5. Say **"Hey Echo"**.
+
+**If Android says "Restricted setting"** when you turn on Accessibility or Notification access: open the phone's Settings, Apps,
+Hey Echo, tap the three dots at the top, choose **Allow restricted settings**, and try again. Android does this for every app that
+does not come from its store.
+
+## Let Claude use your phone (optional)
+
+Claude reaches your phone through your own private internet address.
+
+1. Make a free ngrok account. Copy your **authtoken**, and your free address under **Domains** (like `name.ngrok-free.dev`).
+2. In Hey Echo, under **Phone control**: turn on **Let Claude use my phone**, type the address, paste the token, press **Connect**.
+3. On [claude.ai](https://claude.ai), open Settings, Connectors, and add a **custom connector**. Name it "My phone".
+   Use **Copy link for Claude** for its address and **Copy key** for its key. The key goes in a request header:
+   `Authorization`, with the value `Bearer` followed by a space and the key.
+4. Choose there which tools may run without asking you each time.
+5. After an update of this app, refresh the connector so that Claude sees new tools.
+
+Never share the token or the key. Whoever has the key can use your phone during a call.
+
+## Good to know
+
+- **Safety.** Claude can act only during a Hey Echo call. Banking, payment and password apps, password fields and security settings are
+  blocked. Claude is told to ask before it sends, buys, calls or deletes. That last rule depends on Claude following it.
+- **Automatic unlock** is off by default. With it on, anyone who says your phrase near your phone can open it. The PIN is encrypted
+  and stays on the phone. One wrong PIN switches it off.
+- **After a restart** unlock the phone once by hand. Hey Echo then starts Shizuku again by itself, if Wi-Fi is on.
+- **"Ongoing call" pop-up:** to hide it, open Settings, Notifications, Claude, **Voice mode**, and turn off **Show as pop-up**.
+  Leave the notification itself on, because muting uses it.
+- **A Claude app update can break things**, because this app works with Claude's own windows and notifications.
+
+## If something doesn't work
+
+| Problem | Try |
+| --- | --- |
+| Nothing happens on the phrase | Check that all Setup lines have a tick. Use **Try it** under Wake word. |
+| "Shizuku is off" | Turn on Wi-Fi, open Shizuku and press Start. |
+| The assistant opens without a voice call | Open Claude's settings and check what its assistant starts with. |
+| Calls don't start while the phone is locked | Turn on "Allow while this phone is locked" in Claude's settings. |
+| Claude says it can't reach the phone | Look at the line under **Connect** in Hey Echo. It says what is wrong. |
+
+## Build it yourself
+
+You need JDK 17, the Android SDK (platform 34) and Python 3.
+
+```
+python get_model.py
+./gradlew assembleRelease
+```
+
+The app is then in `app/build/outputs/apk/release/`. It is signed with your own computer's key, so remove a downloaded copy first.
+
+How it works inside: [docs/design.md](docs/design.md).
+
+## Made with
+
+[Vosk](https://alphacephei.com/vosk/) (offline speech, Apache 2.0), [Shizuku API](https://github.com/RikkaApps/Shizuku-API) (MIT) and
+[ngrok-java](https://github.com/ngrok/ngrok-java) (MIT or Apache 2.0; one constant changed by `fix_ngrok.py` so that Android loads it).
