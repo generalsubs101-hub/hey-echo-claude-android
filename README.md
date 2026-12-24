@@ -40,7 +40,7 @@ most likely to behave differently.
 2. Install **Shizuku** and start it. On its main page choose **Start via Wireless debugging** and follow its steps
    (you turn on Developer options and pair once).
 3. Open **Claude** and make one voice call, so it can ask for the microphone.
-4. Open **Hey Echo**. The **Setup** card lists what is missing. Tap each line until all have a tick:
+4. Open **Hey Echo**. While something is missing, **Setup** stands near the top. Open it and go through the list until all have a tick:
    - Microphone and camera
    - Shizuku running, and Shizuku allowed
    - Notification access
@@ -57,9 +57,9 @@ does not come from its store.
 Claude reaches your phone through your own private internet address.
 
 1. Make a free ngrok account. Copy your **authtoken**, and your free address under **Domains** (like `name.ngrok-free.dev`).
-2. In Hey Echo, under **Phone control**: turn on **Let Claude use my phone**, type the address, paste the token, press **Connect**.
+2. In Hey Echo, under **Phone control**: turn on **Let Claude use my phone**, then add the address and the token under **Connection to Claude**.
 3. On [claude.ai](https://claude.ai), open Settings, Connectors, and add a **custom connector**. Name it "My phone".
-   Use **Copy link for Claude** for its address and **Copy key** for its key. The key goes in a request header:
+   Use **Copy link** for its address and **Copy key** for its key. The key goes in a request header:
    `Authorization`, with the value `Bearer` followed by a space and the key.
 4. Choose there which tools may run without asking you each time ("Always allow"). That removes Claude's own question in chats. In voice calls Claude may
    still ask once for each tool; that is a [known Claude issue](https://github.com/anthropics/claude-ai-mcp/issues/1245), not a Hey Echo setting.
@@ -85,12 +85,12 @@ Never share the token or the key. Whoever has the key can use your phone during 
 | Problem | Try |
 | --- | --- |
 | Nothing happens on the phrase | Check that Hey Echo is on, and that all Setup lines have a tick. Say the phrase alone and pause. |
-| It hears the phrase only sometimes | Press **Try it** under Wake word and say the phrase. The app learns how you say it. |
+| It hears the phrase only sometimes | Open **Wake phrase**, tap the microphone and say the phrase. The app learns how you say it. |
 | It stops answering after a while | Some phones close apps to save battery. Let Hey Echo and Shizuku run in the background in the phone's battery settings. |
 | "Shizuku is off" | Turn on Wi-Fi, open Shizuku and press Start. |
 | The assistant opens without a voice call | Open Claude's settings and check what its assistant starts with. |
 | Calls don't start while the phone is locked | Turn on "Allow while this phone is locked" in Claude's settings. |
-| Claude says it can't reach the phone | Look at the line under **Connect** in Hey Echo. It says what is wrong. |
+| Claude says it can't reach the phone | Open **Phone control** in Hey Echo. The line under **Connection to Claude** says what is wrong. |
 
 ## Build it yourself
 

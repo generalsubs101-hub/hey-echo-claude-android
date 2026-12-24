@@ -2,9 +2,9 @@
 <resources>
     <string name="ui_why">Shows the call status bar and presses Claude\'s own mute and end buttons. If you turn on phone control, Claude can also see the screen, tap and type in other apps, only during a Hey Echo call.</string>
     <style name="Echo" parent="@android:style/Theme.DeviceDefault.NoActionBar">
-        <item name="android:windowBackground">#262423</item>
-        <item name="android:statusBarColor">#262423</item>
-        <item name="android:navigationBarColor">#262423</item>
-        <item name="android:colorAccent">#D97757</item>
+        <item name="android:windowBackground">#1A1816</item>
+        <item name="android:statusBarColor">#1A1816</item>
+        <item name="android:navigationBarColor">#1A1816</item>
+        <item name="android:colorAccent">#F0A078</item>
     </style>
 </resources>
