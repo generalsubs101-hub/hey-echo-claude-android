@@ -52,6 +52,14 @@ final class Prefs {
     void setWakeOn(boolean v) { p.edit().putBoolean("wake_on", v).apply(); }
     void setPhrase(String v) { p.edit().putString("phrase", clean(v)).apply(); }
 
+    /** Other ways the full dictionary writes this phrase when the user says it, learned from "Try it". */
+    Set<String> taught(String phrase) { return new HashSet<>(p.getStringSet("sounds " + phrase, new HashSet<>())); }
+    void teach(String phrase, String sound) {
+        Set<String> s = taught(phrase);
+        s.add(sound);
+        p.edit().putStringSet("sounds " + phrase, s).apply();
+    }
+
     static String clean(String s) {
         return s.toLowerCase(Locale.ROOT).replaceAll("[^a-z' ]", " ").trim().replaceAll("\\s+", " ");
     }

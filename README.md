@@ -16,7 +16,8 @@ It is a personal project, not made or supported by Anthropic.
 | "Start a Code session" | Sends a task to Claude Code on your computer when the call ends. |
 | "Thank you, goodbye" | The call ends and the eyes wink. |
 
-You can choose your own wake phrase. It is heard on the phone itself, without internet.
+You can choose your own wake phrase. It is heard on the phone itself, without internet. It must be said alone, with a short pause
+after it, so talk in a meeting does not start a call.
 
 ## What you need
 
@@ -76,7 +77,8 @@ Never share the token or the key. Whoever has the key can use your phone during 
 
 | Problem | Try |
 | --- | --- |
-| Nothing happens on the phrase | Check that all Setup lines have a tick. Use **Try it** under Wake word. |
+| Nothing happens on the phrase | Check that all Setup lines have a tick. Say the phrase alone and pause. |
+| It hears the phrase only sometimes | Press **Try it** under Wake word and say the phrase. The app learns how you say it. |
 | "Shizuku is off" | Turn on Wi-Fi, open Shizuku and press Start. |
 | The assistant opens without a voice call | Open Claude's settings and check what its assistant starts with. |
 | Calls don't start while the phone is locked | Turn on "Allow while this phone is locked" in Claude's settings. |

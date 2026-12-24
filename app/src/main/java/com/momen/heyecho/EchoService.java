@@ -43,7 +43,6 @@ public class EchoService extends Service {
     static final String TAG = "HeyEcho";
     static final int RATE = 16000;
     static final double MIN_CONF = 0.80;
-    static final long LOOK_WAIT_MS = 1200;
     static final int HOTWORD = 1999;   // Google's own "Hey Google" listening, not a call
     static volatile EchoService instance;
 
@@ -159,54 +158,29 @@ public class EchoService extends Service {
         long tryUntil = SystemClock.elapsedRealtime() + 7000;
         boolean heard = false;
         AudioRecord rec = null;
-        try (Recognizer r = new Recognizer(model, RATE, grammar(phrase))) {
-            r.setWords(true);
-            r.setPartialWords(true);
+        try (WakeWord wake = new WakeWord(model, phrase, prefs.taught(phrase))) {
             rec = new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, RATE, AudioFormat.CHANNEL_IN_MONO,
                     AudioFormat.ENCODING_PCM_16BIT, Math.max(RATE, AudioRecord.getMinBufferSize(RATE,
                     AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)));
             rec.startRecording();
             Log.i(TAG, "listening for '" + phrase + "'");
             byte[] buf = new byte[RATE / 10 * 2];   // 100 ms
-            double peak = 0;
-            int quiet = 0;
-            long lookUntil = 0;                     // after the phrase: a short window to add "eyes up"
             while (running && !busy && !reload) {
-                long now = SystemClock.elapsedRealtime();
-                if (trying != null && now > tryUntil) break;
+                if (trying != null && SystemClock.elapsedRealtime() > tryUntil) break;
                 int n = rec.read(buf, 0, buf.length);
                 if (n <= 0) { Log.w(TAG, "mic read " + n); sleep(1000); break; }
-                boolean fin = r.acceptWaveForm(buf, n);
-                double loud = loudness(buf, n);
-                peak = Math.max(peak * 0.97, loud);
-                if (lookUntil > 0) {
-                    String t = fin ? new JSONObject(r.getResult()).optString("text")
-                                   : new JSONObject(r.getPartialResult()).optString("partial");
-                    quiet = loud < peak * 0.25 ? quiet + 1 : 0;
-                    boolean look = t.contains("eyes up");
-                    // silence after the phrase means no "eyes up" is coming: open Claude at once
-                    if (look || quiet >= 3 || now > lookUntil) { lookUntil = 0; wake(look); }
-                    continue;
+                int kind = wake.hear(buf, n);
+                if (kind == 0) continue;
+                if (trying != null) {   // the user says it on purpose here: learn how it sounds in their voice
+                    if (!wake.agreed && !wake.heardAs.isEmpty()) prefs.teach(phrase, wake.heardAs);
+                    heard = wake.agreed || !wake.heardAs.isEmpty();
+                    break;
                 }
-                if (!fin && trying == null) {   // don't wait for the end of the sentence
-                    JSONObject part = new JSONObject(r.getPartialResult());
-                    if (part.optString("partial").equals(phrase)
-                            && match(new JSONObject().put("result", part.optJSONArray("partial_result")), phrase) == 1) {
-                        Log.i(TAG, "heard the wake phrase");
-                        lookUntil = now + LOOK_WAIT_MS;
-                        quiet = 0;
-                        ClaudeUi ui = ClaudeUi.instance;
-                        if (ui != null) ui.connecting();
-                    }
-                    continue;
-                }
-                if (!fin) continue;
-                JSONObject res = new JSONObject(r.getResult());
-                int kind = match(res, phrase);
-                if (kind == 0) { nearMiss(res, phrase); continue; }
-                if (trying != null) { heard = true; break; }
+                if (!wake.agreed) continue;
                 Log.i(TAG, "heard the wake phrase" + (kind == 2 ? " + eyes up" : ""));
-                if (kind == 2) wake(true); else lookUntil = now + LOOK_WAIT_MS;
+                ClaudeUi ui = ClaudeUi.instance;
+                if (ui != null) ui.connecting();
+                wake(kind == 2);
             }
         } catch (SecurityException e) {
             Log.e(TAG, "no microphone permission", e);
@@ -245,14 +219,13 @@ public class EchoService extends Service {
 
     /** 0 = not the phrase, 1 = the phrase alone, 2 = the phrase and "eyes up". Nothing else may be in the utterance:
      *  "eyes up" by itself does nothing outside a call (the user's choice). In a call Claude hears it. */
-    static int match(JSONObject res, String phrase) {
-        JSONArray words = res.optJSONArray("result");
+    static int match(JSONArray words, String phrase) {
         if (words == null) return 0;
         StringBuilder said = new StringBuilder();
         double conf = 1;
         for (int i = 0; i < words.length(); i++) {
             JSONObject w = words.optJSONObject(i);
-            if (w.optString("word").equals("[unk]")) continue;
+            if (w.optString("word").equals("[unk]")) return 0;   // some other word was said with it
             said.append(said.length() > 0 ? " " : "").append(w.optString("word"));
             conf = Math.min(conf, w.optDouble("conf", 0));
         }
@@ -335,25 +308,26 @@ public class EchoService extends Service {
             }
             Log.i(TAG, "recording " + (start ? "off_" : "on_") + f.getName() + ":" + (b.length() == 0 ? " nothing" : b));
         } catch (IOException | JSONException e) { Log.w(TAG, "recording " + f.getName(), e); }
-        for (java.io.File f : files) try (Recognizer r = new Recognizer(model, RATE, grammar(prefs.phrase()))) {   // and as heard outside a call
-            r.setWords(true);
+        for (java.io.File f : files) try (WakeWord wake = new WakeWord(model, prefs.phrase(), prefs.taught(prefs.phrase()))) {   // and as heard outside a call
             byte[] all = java.nio.file.Files.readAllBytes(f.toPath()), pcm = java.util.Arrays.copyOfRange(all, 44, all.length + RATE * 4);
             int kind = 0;
-            for (int at = 0; at + 3200 <= pcm.length; at += 3200)
-                if (r.acceptWaveForm(java.util.Arrays.copyOfRange(pcm, at, at + 3200), 3200)) kind = Math.max(kind, match(new JSONObject(r.getResult()), prefs.phrase()));
+            for (int at = 0; at + 3200 <= pcm.length; at += 3200) {
+                int k = wake.hear(java.util.Arrays.copyOfRange(pcm, at, at + 3200), 3200);
+                if (wake.agreed) kind = Math.max(kind, k);
+            }
             Log.i(TAG, "recording idle_" + f.getName() + ": " + (kind == 0 ? "nothing" : kind == 1 ? "starts a call" : "starts a call + eyes up"));
         } catch (IOException | JSONException e) { Log.w(TAG, "recording " + f.getName(), e); }
         Log.i(TAG, "recordings done");
     }
 
-    private static double loudness(byte[] pcm, int n) {
+    static double loudness(byte[] pcm, int n) {
         double sum = 0;
         for (int i = 0; i + 1 < n; i += 2) { int v = (short) ((pcm[i] & 0xff) | pcm[i + 1] << 8); sum += v * v; }
         return Math.sqrt(sum / Math.max(1, n / 2));
     }
 
     /** Logs only the wake words themselves and how sure the listener was, to tune MIN_CONF. Other speech is never logged. */
-    private static void nearMiss(JSONObject res, String phrase) {
+    static void nearMiss(JSONObject res, String phrase) {
         JSONArray words = res.optJSONArray("result");
         if (words == null || !res.optString("text").contains(phrase.substring(phrase.lastIndexOf(' ') + 1))) return;
         StringBuilder b = new StringBuilder();

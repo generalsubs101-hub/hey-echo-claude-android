@@ -118,7 +118,7 @@ public class MainActivity extends Activity {
             if (why != null) { note.setText(why); return; }
             note.setText("Say it now...");
             s.tryPhrase(Prefs.clean(phrase.getText().toString()), ok -> runOnUiThread(() -> note.setText(
-                    ok ? "Heard you clearly." : "Didn't hear it clearly. Try again, or pick another phrase.")));
+                    ok ? "Heard you, and learned how you say it." : "Didn't hear it clearly. Try again, or pick another phrase.")));
         }));
         row.addView(button("Save", v -> {
             String why = check(phrase);
@@ -225,7 +225,7 @@ public class MainActivity extends Activity {
 
         LinearLayout call = card(page, "Claude's call voice and speed");
         call.addView(label("These live in the Claude app's own voice settings.", 14, DIM));
-        call.addView(button("Open Claude", v -> open(getPackageManager().getLaunchIntentForPackage(ClaudeUi.CLAUDE))));
+        call.addView(button("Open Claude", v -> openOrGet(ClaudeUi.CLAUDE)));
 
         ScrollView s = new ScrollView(this);
         s.addView(page);
@@ -264,8 +264,7 @@ public class MainActivity extends Activity {
         while (checks.getChildCount() > 1) checks.removeViewAt(1);
         check("Microphone", granted(PERMS[0]), () -> requestPermissions(PERMS, 1));
         check("Camera, for \"eyes up\"", granted(PERMS[2]), () -> requestPermissions(PERMS, 1));
-        check("Shizuku running", Shell.running(),
-                () -> open(getPackageManager().getLaunchIntentForPackage("moe.shizuku.privileged.api")));
+        check("Shizuku running", Shell.running(), () -> openOrGet(ClaudeUi.SHIZUKU));
         check("Shizuku allowed", Shell.ready(), Shell::askPermission);
         check("Notification access, to mute with Claude hidden", CallNotice.ready(),
                 () -> open(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
@@ -282,6 +281,12 @@ public class MainActivity extends Activity {
         t.setGravity(android.view.Gravity.CENTER_VERTICAL);
         if (!ok) t.setOnClickListener(v -> fix.run());
         checks.addView(t);
+    }
+
+    /** Opens an app, or its Play Store page if the phone does not have it yet. */
+    private void openOrGet(String app) {
+        Intent i = getPackageManager().getLaunchIntentForPackage(app);
+        open(i != null ? i : new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://play.google.com/store/apps/details?id=" + app)));
     }
 
     private void open(Intent i) {
