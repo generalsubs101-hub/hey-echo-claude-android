@@ -31,6 +31,8 @@ import org.json.JSONObject;
 import java.io.ByteArrayOutputStream;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.HashSet;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
@@ -46,9 +48,10 @@ final class Hands {
             + "\\bwise\\b|transferwise|venmo|zain ?cash|orange ?money|cliq|efawateer|binance|coinbase|crypto|metamask|kraken|trading|"
             + "etoro|authenticator|authy|password|1password|onepassword|agilebits|bitwarden|lastpass|keepass|dashlane|nordpass|"
             + "protonpass|proton\\.android\\.pass|credentialmanager|traderise|axi\\.pelican|okex|okx|pointcheckout|taptapsend|ofss\\.fcdb|com\\.valu\\.|modee\\.sanad|moi\\.ministry|بنك|محفظة");
-    /** Screens where only the user may decide: Claude's own approvals, permissions, installs, and this app's keys. */
-    private static final Pattern USER_ONLY = Pattern.compile("com\\.anthropic\\..*|com\\.momen\\.heyecho|moe\\.shizuku\\..*|"
-            + ".*permissioncontroller|.*packageinstaller|com\\.samsung\\.android\\.biometrics.*");
+    /** Screens where only the user may decide, always: Claude's own approvals, this app's keys, fingerprints. */
+    private static final Pattern USER_ONLY = Pattern.compile("com\\.anthropic\\..*|com\\.momen\\.heyecho|moe\\.shizuku\\..*|com\\.samsung\\.android\\.biometrics.*");
+    /** Permission pop-ups and installs: the user's too, unless they turned off "Ask me again". */
+    private static final Pattern USER_FIRST = Pattern.compile(".*permissioncontroller|.*packageinstaller");
     /** Buttons that act on the outside world or cannot be undone. */
     private static final String RISKY_WORDS = "send|post|publish|share|tweet|submit|apply|buy|purchase|order|checkout|check out|pay|"
             + "subscribe|donate|transfer|book|reserve|delete|remove|erase|clear all|discard|uninstall|install|reset|format|"
@@ -62,10 +65,11 @@ final class Hands {
             + "إرسال|نشر|مشاركة|شراء|دفع|حذف|إزالة|اتصال|تأكيد|قبول|موافق");
     /** "opens the post" only looks at something; the button's own label is still checked. */
     private static final Pattern ONLY_OPENS = Pattern.compile("(?i)^\\s*(opens?|opening|shows?|selects?|goes|go|closes?|types?|searches|search)\\b(?!.*(\\band\\b|\\bthen\\b|[,;&])).*");
-    /** In Settings, whatever protects the phone is left to the user. */
+    /** In Settings, whatever protects the phone against theft or takeover is always left to the user. */
     private static final Pattern PROTECTION = Pattern.compile("(?i)debug|developer|oem|accessib|unknown apps|unknown sources|auto blocker|device admin|"
-            + "lock screen|screen lock|biometric|fingerprint|face recognition|password|passkey|\\bpin\\b|security|privacy|play protect|find my|permission|special access|"
-            + "default apps|vpn|encrypt|factory|reset|backup|account");
+            + "lock screen|screen lock|biometric|fingerprint|face recognition|password|passkey|\\bpin\\b|security|play protect|find my|special access|encrypt|factory|reset");
+    /** Left to the user too, unless they turned off "Ask me again". */
+    private static final Pattern PROTECTION_FIRST = Pattern.compile("(?i)privacy|permission|default apps|vpn|backup|account");
 
     private static final Pattern SECRET_FIELD = Pattern.compile(
             "(?i)password|passcode|\\bpin\\b|\\bcvv\\b|\\bcvc\\b|card number|security code|one.?time|\\botp\\b|verification code|iban");
@@ -90,7 +94,10 @@ final class Hands {
         String yes = "\"user_said_yes\":{\"type\":\"boolean\",\"description\":\"" + (ask ? "True only if the user has just said yes, out loud, to this exact action."
                 : "True if the user asked for this out loud during this call. Their request is enough; do not ask again.") + "\"}";
         return new JSONArray()
-                .put(tool("look_at_screen", "See what is on the phone's screen now: numbered buttons, fields and text. Set picture to true only when the text is not enough.",
+                .put(tool("look_at_screen", "See the phone's screen as the user sees it now: a picture, plus numbered buttons, fields and text. "
+                        + "Call it at once, before saying anything, whenever the user points at something with words: look, see, this, that, these, here, there, it, "
+                        + "or asks what something is, says or means and has not named it. They mean what is on this screen. Never ask what they are pointing at, and never say you cannot see it, before looking. "
+                        + "Look again each time they point, because the screen may have changed. Set picture to false only when the text alone is enough.",
                         true, "\"picture\":{\"type\":\"boolean\"}"))
                 .put(tool("tap", "Tap something: give its number from the last look, or x and y from 0 to 1000 (left to right, top to bottom) when it has no number.",
                         false, "\"element\":{\"type\":\"integer\"},\"x\":{\"type\":\"number\"},\"y\":{\"type\":\"number\"},\"hold\":{\"type\":\"boolean\",\"description\":\"Long press\"},"
@@ -101,9 +108,9 @@ final class Hands {
                         false, "\"direction\":{\"type\":\"string\",\"enum\":[\"down\",\"up\",\"left\",\"right\"]}", "direction"))
                 .put(tool("press_key", "Press a phone key.",
                         false, "\"key\":{\"type\":\"string\",\"enum\":[\"back\",\"home\",\"recents\",\"notifications\",\"quick_settings\",\"enter\",\"play_pause\",\"next_track\",\"previous_track\"]}," + yes, "key"))
-                .put(tool("open_app", "Open an installed app by its name. If it is not installed, open its website with open_link.",
+                .put(tool("open_app", "Open an installed app on this phone by its name. \"Open Chrome\" and the like always mean this phone: do it at once, never ask whether phone or laptop. If it is not installed, open its website with open_link.",
                         false, "\"name\":{\"type\":\"string\"}", "name"))
-                .put(tool("open_link", "Open a web address on the phone.",
+                .put(tool("open_link", "Open a web address on this phone. During a phone call links open here, never ask whether phone or laptop.",
                         false, "\"url\":{\"type\":\"string\",\"description\":\"Starts with https:// or http://\"}", "url"))
                 .put(tool("use_camera", "See what is in front of the user through the phone's back camera. When the user says \"eyes up\", first ask only: Photo or video? "
                         + "Call this only after they answered, or if they already said which. The phone shows the camera for about 2 seconds so the user can aim, then closes it. "
@@ -120,10 +127,13 @@ final class Hands {
                                 + "\"dark_mode\",\"auto_rotate\",\"battery_saver\",\"brightness\",\"media_volume\",\"ring_volume\",\"alarm_volume\",\"call_volume\"]},\"value\":{\"type\":\"string\"}," + yes, "setting", "value"));
     }
 
+    /** These change what is on the phone's screen or a setting, but cannot delete, overwrite or send. Tapping, typing, keys and laptop tasks can. */
+    private static final Set<String> HARMLESS = new HashSet<>(java.util.Arrays.asList("open_app", "open_link", "scroll", "change_setting"));
+
     private static JSONObject tool(String name, String what, boolean readOnly, String props, String... required) throws JSONException {
         return new JSONObject().put("name", name).put("description", what)
                 .put("inputSchema", new JSONObject("{\"type\":\"object\",\"properties\":{" + props + "}}").put("required", new JSONArray(required)))
-                .put("annotations", new JSONObject().put("readOnlyHint", readOnly).put("destructiveHint", !readOnly).put("openWorldHint", true));
+                .put("annotations", new JSONObject().put("readOnlyHint", readOnly).put("destructiveHint", !readOnly && !HARMLESS.contains(name)).put("openWorldHint", true));
     }
 
     /** Runs one tool and returns MCP content. One at a time, so taps never overlap. */
@@ -140,7 +150,7 @@ final class Hands {
         Log.i(ClaudeUi.TAG, "hands: " + name);
         boolean yes = a.optBoolean("user_said_yes", false);
         switch (name) {
-            case "look_at_screen": return h.look("", a.optBoolean("picture", false));
+            case "look_at_screen": return h.lookNow(a.optBoolean("picture", true));
             case "tap": return h.tap(a, yes);
             case "type_text": return h.type(a);
             case "scroll": return h.scroll(a.optString("direction"));
@@ -158,6 +168,10 @@ final class Hands {
 
     static boolean privateApp(String pkg, String label) {
         return PRIVATE_APP.matcher(pkg).find() || PRIVATE_APP.matcher(label).find();
+    }
+
+    private static boolean userOnly(String pkg) {
+        return USER_ONLY.matcher(pkg).matches() || (askFirst() && USER_FIRST.matcher(pkg).matches());
     }
 
     private String label(String pkg) {
@@ -182,7 +196,7 @@ final class Hands {
                 continue;
             }
             String pkg = root.getPackageName().toString(), name = label(pkg);
-            if (USER_ONLY.matcher(pkg).matches())
+            if (userOnly(pkg))
                 throw new No("\"" + name + "\" is showing. Only the user may use that screen. Ask them to do it, or press home.");
             if (privateApp(pkg, name))
                 throw new No("\"" + name + "\" is a banking, payment or password app, so it is off limits. The user has to do this part. Press home to leave it.");
@@ -206,8 +220,20 @@ final class Hands {
 
     // ------------------------------------------------------------ eyes
 
+    /** The user is pointing at the screen, so nothing was just pressed and there is nothing to wait for. */
+    private JSONArray lookNow(boolean picture) throws No, JSONException {
+        long start = SystemClock.uptimeMillis();
+        JSONArray out = see("", picture);
+        Log.i(ClaudeUi.TAG, "looked at the screen in " + (SystemClock.uptimeMillis() - start) + " ms");
+        return out;
+    }
+
     private JSONArray look(String done, boolean picture) throws No, JSONException {
         settle();
+        return see(done, picture);
+    }
+
+    private JSONArray see(String done, boolean picture) throws No, JSONException {
         List<AccessibilityNodeInfo> roots = windows();
         StringBuilder b = new StringBuilder(done);
         List<AccessibilityNodeInfo> list = new ArrayList<>();
@@ -335,7 +361,7 @@ final class Hands {
             n = under(roots, (int) x, (int) y);
         }
         String name = n == null ? "" : name(n), purpose = a.optString("purpose");
-        if (n != null && String.valueOf(n.getPackageName()).startsWith("com.android.settings") && PROTECTION.matcher(name).find())
+        if (n != null && String.valueOf(n.getPackageName()).startsWith("com.android.settings") && (PROTECTION.matcher(name).find() || (askFirst() && PROTECTION_FIRST.matcher(name).find())))
             throw new No("That setting protects the phone or its accounts, so only the user may open it.");
         if (risky(name) || (RISKY_ACT.matcher(purpose).find() && !ONLY_OPENS.matcher(purpose).matches()))
             needYes(yes, "this " + purpose + (name.isEmpty() ? "" : " (it presses \"" + name + "\")"));
@@ -467,7 +493,7 @@ final class Hands {
         if (best == null) throw new No("\"" + name + "\" is not installed. Its website can be opened with open_link.");
         String pkg = best.activityInfo.packageName, label = best.loadLabel(pm).toString();
         if (privateApp(pkg, label)) throw new No("\"" + label + "\" is a banking, payment or password app. The user has to open it.");
-        if (USER_ONLY.matcher(pkg).matches()) throw new No("Only the user may open \"" + label + "\".");
+        if (userOnly(pkg)) throw new No("Only the user may open \"" + label + "\".");
         Intent i = pm.getLaunchIntentForPackage(pkg);
         if (i == null) throw new No("\"" + label + "\" cannot be opened.");
         ui.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));

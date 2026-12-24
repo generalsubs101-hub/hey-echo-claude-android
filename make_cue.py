@@ -7,7 +7,8 @@ import edge_tts
 
 OUT = pathlib.Path(__file__).parent / "app/src/main/assets"
 SAY = {   # text, speed. Shorter is faster, but must still give the user's wording ("Hey <name>, how can I help you?")
-    "cue": ("Greet me by name, and ask: how can I help you?", "+60%"),
+    # The first sentence stops Claude from asking "phone or laptop?": it must know before the first request, and the tools' own texts come too late.
+    "cue": ("Do everything on my phone. Greet me by name, and ask: how can I help you?", "+65%"),
     "eyes": ("Eyes up! Say only: Photo, or video?", "+50%"),   # the wake phrase was followed by "eyes up"
 }
 for name in sys.argv[1:] or SAY:

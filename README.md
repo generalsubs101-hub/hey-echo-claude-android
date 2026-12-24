@@ -61,7 +61,8 @@ Claude reaches your phone through your own private internet address.
 3. On [claude.ai](https://claude.ai), open Settings, Connectors, and add a **custom connector**. Name it "My phone".
    Use **Copy link for Claude** for its address and **Copy key** for its key. The key goes in a request header:
    `Authorization`, with the value `Bearer` followed by a space and the key.
-4. Choose there which tools may run without asking you each time ("Always allow"). That removes Claude's own Allow / Deny question.
+4. Choose there which tools may run without asking you each time ("Always allow"). That removes Claude's own question in chats. In voice calls Claude may
+   still ask once for each tool; that is a [known Claude issue](https://github.com/anthropics/claude-ai-mcp/issues/1245), not a Hey Echo setting.
 5. After an update of this app, refresh the connector so that Claude sees new tools.
 
 Never share the token or the key. Whoever has the key can use your phone during a call.
@@ -69,8 +70,9 @@ Never share the token or the key. Whoever has the key can use your phone during 
 ## Good to know
 
 - **Safety.** Claude can act only during a Hey Echo call. Banking, payment and password apps, password fields and security settings are
-  blocked. Claude is told to ask before it sends, buys, calls or deletes. That last rule depends on Claude following it. Turn off
-  **Ask me again before sending or deleting** if asking once is enough for you.
+  blocked. **Hey Echo does what you ask at once,
+  without a second question**, including sending, calling, deleting, app permissions and installs, so a misheard request is done too. To be asked
+  first, turn on **Ask me again before sending or deleting**. That rule depends on Claude following it.
 - **Automatic unlock** is off by default. With it on, anyone who says your phrase near your phone can open it. The PIN is encrypted
   and stays on the phone. One wrong PIN switches it off.
 - **After a restart** unlock the phone once by hand. Hey Echo then starts Shizuku again by itself, if Wi-Fi is on.

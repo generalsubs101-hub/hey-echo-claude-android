@@ -179,7 +179,7 @@ public class MainActivity extends Activity {
         ask.setChecked(prefs.askFirst());
         ask.setOnCheckedChangeListener((v, c) -> prefs.setAskFirst(c));
         control.addView(ask);
-        control.addView(label("Off: what you ask for is done at once. Works from your next call.", 14, DIM));
+        control.addView(label("Off: what you ask for is done at once, including sending, deleting, app permissions, installs and accounts, so a misheard request is done too. Turn it on to be asked first. Works from your next call.", 14, DIM));
         TextView copied = label("The key is what lets Claude in. Paste it only into Claude's connector page.", 14, DIM);
         LinearLayout keys = new LinearLayout(this);
         keys.addView(button("Copy key", v -> { copyKey(prefs.key()); copied.setText("Copied. Paste it only into Claude's connector page."); }));

@@ -119,12 +119,11 @@ public final class Inject {
             if (System.in.read() < 0) throw new IllegalStateException("not needed");   // the call never opened (the policy is removed below)
             long go = System.nanoTime() / 1000000;
             for (int i = 0; i < 300 && linked == 0; i++) Thread.sleep(10);   // at most 3 s
-            for (int tries = 0; tries < 2 && replied == 0; tries++) {        // asked again once if Claude did not react
-                t.write(pcm, 0, pcm.length);
-                silence(t, 3000, () -> replied > 0);
-            }
-            silence(t, 5000, () -> over > 0);   // Claude greets now and must not hear itself and answer
-            result = "done, microphone linked " + (linked - go) + " ms, greeting " + (replied - go) + " ms after the call opened";
+            // Asked once only: in some calls Claude's app does not log its reply, and asking again then made it greet twice.
+            t.write(pcm, 0, pcm.length);
+            silence(t, 4000, () -> replied > 0);
+            if (replied > 0) silence(t, 5000, () -> over > 0);   // Claude greets now and must not hear itself and answer
+            result = "done, microphone linked " + (linked - go) + " ms, greeting " + (replied > 0 ? (replied - go) + " ms after the call opened" : "not logged by Claude");
             t.stop();
             Thread.sleep(200);
             t.release();
