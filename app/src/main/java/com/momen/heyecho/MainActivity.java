@@ -83,7 +83,16 @@ public class MainActivity extends Activity {
     private boolean granted(String p) { return checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED; }
 
     private void startListener() {
-        if (granted(PERMS[0])) startForegroundService(new Intent(this, EchoService.class));
+        if (granted(PERMS[0]) && prefs.wakeOn()) startForegroundService(new Intent(this, EchoService.class));
+    }
+
+    /** Off stops everything: a running call, the listener, the link for phone control and the watch over Shizuku. */
+    private void turn(boolean on) {
+        prefs.setWakeOn(on);
+        if (on) { startListener(); return; }
+        ClaudeUi ui = ClaudeUi.instance;
+        if (ui != null && ui.inCall()) new Thread(ui::endCall, "HeyEchoOff").start();
+        stopService(new Intent(this, EchoService.class));
     }
 
     private void build() {
@@ -91,17 +100,26 @@ public class MainActivity extends Activity {
         page.setPadding(px(20), px(20), px(20), px(32));
         page.addView(label("Hey Echo", 28, TEXT));
 
+        LinearLayout power = card(page, "On / off");
+        Switch on = new Switch(this);
+        on.setTextSize(18);
+        on.setTextColor(TEXT);
+        on.setMinHeight(px(56));
+        on.setChecked(prefs.wakeOn());
+        TextView state = label("", 14, DIM);
+        Runnable say = () -> {
+            on.setText(prefs.wakeOn() ? "Hey Echo is on" : "Hey Echo is off");
+            state.setText(prefs.wakeOn() ? "Listening for \"" + prefs.phrase() + "\"."
+                    : "It doesn't listen, and Claude can't reach this phone. It stays off after a restart, until you turn it on here.");
+        };
+        say.run();
+        on.setOnCheckedChangeListener((v, c) -> { turn(c); say.run(); });
+        power.addView(on);
+        power.addView(state);
+
         checks = card(page, "Setup");
 
         LinearLayout wake = card(page, "Wake word");
-        Switch on = new Switch(this);
-        on.setText("Listen for my phrase");
-        on.setTextSize(16);
-        on.setTextColor(TEXT);
-        on.setMinHeight(px(48));
-        on.setChecked(prefs.wakeOn());
-        on.setOnCheckedChangeListener((v, c) -> { prefs.setWakeOn(c); changed(); });
-        wake.addView(on);
         EditText phrase = new EditText(this);
         phrase.setText(prefs.phrase());
         phrase.setTextColor(TEXT);
@@ -114,7 +132,7 @@ public class MainActivity extends Activity {
         row.addView(button("Try it", v -> {
             String why = check(phrase);
             EchoService s = EchoService.instance;
-            if (why == null && s == null) why = "Allow the microphone first.";
+            if (why == null && s == null) why = prefs.wakeOn() ? "Allow the microphone first." : "Turn Hey Echo on first.";
             if (why != null) { note.setText(why); return; }
             note.setText("Say it now...");
             s.tryPhrase(Prefs.clean(phrase.getText().toString()), ok -> runOnUiThread(() -> note.setText(
@@ -122,7 +140,7 @@ public class MainActivity extends Activity {
         }));
         row.addView(button("Save", v -> {
             String why = check(phrase);
-            if (why == null) { prefs.setPhrase(phrase.getText().toString()); changed(); }
+            if (why == null) { prefs.setPhrase(phrase.getText().toString()); changed(); say.run(); }
             note.setText(why == null ? "Saved. Say \"" + prefs.phrase() + "\"." : why);
         }));
         wake.addView(row);

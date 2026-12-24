@@ -19,6 +19,9 @@ It is a personal project, not made or supported by Anthropic.
 You can choose your own wake phrase. It is heard on the phone itself, without internet. It must be said alone, with a short pause
 after it, so talk in a meeting does not start a call.
 
+The **On / off** button at the top of the app stops everything: the listening, a running call and phone control. It stays off until you
+turn it on again.
+
 ## What you need
 
 - An Android phone with **Android 12 or newer** and a **64-bit ARM** processor (nearly all phones since 2018).
@@ -78,7 +81,7 @@ Never share the token or the key. Whoever has the key can use your phone during 
 
 | Problem | Try |
 | --- | --- |
-| Nothing happens on the phrase | Check that all Setup lines have a tick. Say the phrase alone and pause. |
+| Nothing happens on the phrase | Check that Hey Echo is on, and that all Setup lines have a tick. Say the phrase alone and pause. |
 | It hears the phrase only sometimes | Press **Try it** under Wake word and say the phrase. The app learns how you say it. |
 | It stops answering after a while | Some phones close apps to save battery. Let Hey Echo and Shizuku run in the background in the phone's battery settings. |
 | "Shizuku is off" | Turn on Wi-Fi, open Shizuku and press Start. |
