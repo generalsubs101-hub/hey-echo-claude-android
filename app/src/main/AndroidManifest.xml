@@ -20,7 +20,7 @@
 
     <application
         android:label="Hey Echo"
-        android:icon="@drawable/ic_echo"
+        android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
         android:theme="@style/Echo">
 

@@ -1,0 +1,9 @@
+<!-- The ring and the two eyes, as they look around the camera. Android colours this one for themed icons. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:pivotX="54" android:pivotY="54" android:scaleX="0.6667" android:scaleY="0.6667">
+        <path android:strokeColor="#F0A078" android:strokeWidth="6" android:pathData="M54,39a15,15 0 1,1 0,30a15,15 0 1,1 0,-30z" />
+        <path android:fillColor="#F0A078" android:pathData="M20,42.5a4.5,4.5 0 0,1 9,0v23a4.5,4.5 0 0,1 -9,0z" />
+        <path android:fillColor="#F0A078" android:pathData="M79,42.5a4.5,4.5 0 0,1 9,0v23a4.5,4.5 0 0,1 -9,0z" />
+    </group>
+</vector>

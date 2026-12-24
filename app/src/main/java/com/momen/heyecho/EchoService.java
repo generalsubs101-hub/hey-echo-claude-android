@@ -68,8 +68,14 @@ public class EchoService extends Service {
         super.onCreate();
         instance = this;
         prefs = new Prefs(this);
-        getSystemService(NotificationManager.class).createNotificationChannel(
-                new NotificationChannel("listen", "Listening", NotificationManager.IMPORTANCE_LOW));
+        NotificationChannel quiet = new NotificationChannel("listening", "Listening", NotificationManager.IMPORTANCE_LOW);
+        quiet.setShowBadge(false);   // always there, so it must not count as something unread on the app icon
+        getSystemService(NotificationManager.class).createNotificationChannel(quiet);
+        try {   // up to 1.5.3: counted on the icon, and Android does not let an existing channel stop doing that
+            getSystemService(NotificationManager.class).deleteNotificationChannel("listen");
+        } catch (SecurityException e) {
+            Log.w(TAG, "old notification still showing, its channel goes next time");
+        }
     }
 
     @Override
@@ -92,7 +98,7 @@ public class EchoService extends Service {
     }
 
     private Notification notice() {
-        return new Notification.Builder(this, "listen")
+        return new Notification.Builder(this, "listening")
                 .setSmallIcon(R.drawable.ic_echo)
                 .setContentTitle("Hey Echo")
                 .setContentText(prefs.wakeOn() ? "Listening for \"" + prefs.phrase() + "\"" : "Wake word is off")
