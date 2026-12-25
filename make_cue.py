@@ -1,5 +1,5 @@
 """Records the requests the phone feeds silently to Claude when a call opens, so Claude speaks first in its own voice.
-Usage: make_cue.py [cue|home|eyes ...]   (all when none is named)"""
+Usage: make_cue.py [cue|home|back|eyes ...]   (all when none is named)"""
 import pathlib
 import subprocess
 import sys
@@ -11,6 +11,8 @@ SAY = {   # text, speed. Shorter is faster, but must still give the user's wordi
     "cue": ("Do everything on my phone. Greet me by name, and ask: how can I help you?", "+65%"),
     "home": ("Do everything on my phone. I just came home. Welcome me by name. Then brief me in a few short sentences: what is still on my calendar today, "
              "new important emails, and reminders. Only look, do not send or change anything.", "+50%"),   # welcome home
+    "back": ("Do everything on my phone. I am back at my desk. Say hi to me by name, short and warm. Then tell me in one or two short sentences only what is new: "
+             "the next thing on my calendar today and new important emails. Only look, do not send or change anything.", "+50%"),   # after a quiet hour
     "eyes": ("Eyes up! Say only: Photo, or video?", "+50%"),   # the wake phrase was followed by "eyes up"
 }
 for name in sys.argv[1:] or SAY:

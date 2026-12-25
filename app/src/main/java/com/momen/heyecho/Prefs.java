@@ -30,14 +30,28 @@ final class Prefs {
     boolean askFirst() { return p.getBoolean("ask_first", false); }
     void setAskFirst(boolean v) { p.edit().putBoolean("ask_first", v).apply(); }
 
-    /** Welcome home: the address of the user's other phone on the home Wi-Fi, and its hardware address there once it was seen. */
+    /**
+     * Welcome home: the addresses of the user's other phone on the home Wi-Fi, separated by spaces, and in the same order its hardware
+     * address there once it was seen, or "-". More than one, because Android shows another hardware address to each Wi-Fi name.
+     */
     boolean welcome() { return p.getBoolean("welcome", false) && !homePhone().isEmpty(); }
     void setWelcome(boolean v) { p.edit().putBoolean("welcome", v).apply(); }
+    /** Also greet after an hour without anybody in front of the phone. */
+    boolean quiet() { return p.getBoolean("quiet", false); }
+    void setQuiet(boolean v) { p.edit().putBoolean("quiet", v).apply(); }
     String homePhone() { return p.getString("home_phone", ""); }
-    void setHomePhone(String address) { p.edit().putString("home_phone", address).remove("home_id").apply(); }
-    void moveHomePhone(String address) { p.edit().putString("home_phone", address).apply(); }
     String homeId() { return p.getString("home_id", ""); }
-    void setHomeId(String id) { p.edit().putString("home_id", id).apply(); }
+    void setHome(String addresses, String ids) { p.edit().putString("home_phone", addresses).putString("home_id", ids).apply(); }
+    /** The addresses the user typed. One that was there before keeps the hardware address learned for it. */
+    void setHomePhone(String addresses) {
+        java.util.List<String> old = java.util.Arrays.asList(homePhone().split(" "));
+        String[] ids = homeId().split(" "), now = addresses.split(" ");
+        for (int i = 0; i < now.length; i++) {
+            int at = old.indexOf(now[i]);
+            now[i] = at >= 0 && at < ids.length && !ids[at].isEmpty() ? ids[at] : "-";
+        }
+        setHome(addresses, String.join(" ", now));
+    }
 
     /** The secret Claude needs to reach this phone; made on the phone the first time it is asked for. */
     synchronized String key() {

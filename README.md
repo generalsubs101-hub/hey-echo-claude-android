@@ -24,7 +24,9 @@ camera eyes stay away while it shows. A hidden button lies over the front camera
 
 **Welcome home** is for the same kind of phone. Give it your other phone's address on your Wi-Fi. When that phone was away for 15 minutes or
 more and is back, the front camera turns on until something moves, at most 30 minutes, and then a call opens with your brief. Pictures are
-never kept or sent. Whoever walks by first hears the brief.
+never kept or sent. Whoever walks by first hears the brief. A home with two Wi-Fi names needs that phone's address on each, with a space
+between. A second switch greets you after a quiet hour as well: the camera then looks for a few seconds every 3 minutes, and stays on once
+nobody was there for an hour (not from 11 at night to 7 in the morning).
 
 You can choose your own wake phrase. It is heard on the phone itself, without internet. It must be said alone, with a short pause
 after it, so talk in a meeting does not start a call.

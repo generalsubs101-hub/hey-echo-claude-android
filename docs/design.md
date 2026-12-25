@@ -72,6 +72,10 @@ Approved 2026-12-23. Not standalone: Claude's own voice call does the talking.
 - The user's choice (2026-12-25): the phone that stays at home notices their other phone back on the Wi-Fi, then waits for movement, then gives a brief.
 - `HomeWatch`: ping every 20 s, plus Android's neighbour list through Shizuku (apps may not read it), because a sleeping phone may ignore pings.
   The hardware address is learned the first time, so a new address from the router is found again. Gone = 15 minutes without a sign.
+  Android shows each Wi-Fi name another hardware address, so there can be several addresses, each with its own.
+- After a quiet hour (user's choice, 2026-12-25, own switch): a 12 s look every 3 minutes, any movement restarts the hour, then the camera
+  stays on until somebody comes. Off 23:00 to 7:00, in calls and while the other phone is away. A look without pictures (another app has
+  the camera) counts as somebody. Its recording is `back.pcm`.
 - `Movement`: front camera, smallest picture, a 32 x 24 grid of brightness compared every 0.4 s. On only while waiting. Nothing is kept.
 - Android lets a service use the camera only if it was started with the app visible, so after a restart open the app once or show the mascot.
 - The brief is the recording `home.pcm` (`make_cue.py home`). It asks Claude only to look, not to send or change anything.

@@ -379,12 +379,14 @@ public class EchoService extends Service {
 
     void wake(boolean look) { wake(look ? "eyes" : null); }
 
-    /** ask = the recording Claude starts with: eyes ("Photo or video?"), home (the welcome-home brief), or null for the usual greeting. */
+    /** ask = the recording Claude starts with: eyes ("Photo or video?"), home (the welcome-home brief), back (the brief after a quiet hour), or null for the usual greeting. */
     synchronized void wake(String ask) {
         if (busy) return;
         busy = true;   // the listener lets go of the microphone
         new Thread(() -> {
             try {
+                HomeWatch h = home;
+                if (h != null) h.stopQuiet();   // Claude may need the camera in the call
                 StripWidget.paint(this);
                 call(ask);
             } finally {

@@ -361,24 +361,33 @@ public class MainActivity extends Activity {
             say("");
         });
 
+        about(l, "Also after a quiet hour", "When nobody was in front of this phone for an hour, the next one to walk up is greeted too, from 7 in the morning to 11 at night. "
+                + "The front camera looks for a few seconds every 3 minutes, and stays on once the hour is over.", prefs.quiet(), c -> {
+            if (c && !prefs.welcome()) { say("Turn on \"Brief me when I come home\" first."); return; }
+            prefs.setQuiet(c);
+            say("");
+        });
+
         head(l, "Your other phone");
         LinearLayout c = card(l);
         act(c, "Its address on your Wi-Fi", prefs.homePhone().isEmpty() ? "Not set" : prefs.homePhone(), prefs.homePhone().isEmpty() ? "Add" : "Edit", () ->
-                ask("Your other phone's address", "Like 192.168.1.20", prefs.homePhone(), InputType.TYPE_CLASS_PHONE, t -> {
-                    if (!t.matches("(10|192\\.168|172\\.(1[6-9]|2\\d|3[01]))(\\.\\d{1,3}){2,3}") || t.split("\\.").length != 4)
-                        return "Type the IP address from that phone's Wi-Fi settings, like 192.168.1.20";
-                    prefs.setHomePhone(t);
+                ask("Your other phone's address", "Like 192.168.1.20", prefs.homePhone(), InputType.TYPE_CLASS_TEXT, t -> {
+                    String all = t.trim().replaceAll("[\\s,;]+", " ");
+                    for (String a : all.split(" "))
+                        if (!a.matches("(10|192\\.168|172\\.(1[6-9]|2\\d|3[01]))(\\.\\d{1,3}){2,3}") || a.split("\\.").length != 4)
+                            return "Type the IP address from that phone's Wi-Fi settings, like 192.168.1.20";
+                    prefs.setHomePhone(all);
                     prefs.setWelcome(true);
                     welcomeChanged();
                     note = "Saved and on.";
                     return null;
                 }));
-        row(c, 0, "Where to find it", "On that phone: Settings, Wi-Fi, the wheel beside your network, IP address", 0, null);
+        row(c, 0, "Where to find it", "On that phone: Settings, Wi-Fi, the wheel beside your network, IP address. If your home has two Wi-Fi names, add the address it has on each, with a space between", 0, null);
         if (prefs.welcome()) pair(c, button("Try it now", 0, true, () -> {
             EchoService s = EchoService.instance;
             say(s != null && s.tryWelcome() ? "Step away, then walk past the front camera. A Claude call opens." : "Turn Hey Echo on first.");
         }), null);
-        foot(l, (note.isEmpty() ? "" : note + "\n\n") + "The camera is on only while this phone waits for you, at most 30 minutes. Its pictures are never kept or sent. "
+        foot(l, (note.isEmpty() ? "" : note + "\n\n") + "After you come home the camera is on until you walk by, at most 30 minutes. Its pictures are never kept or sent. "
                 + "Anyone who walks by then can start the brief, and hears it.");
     }
 

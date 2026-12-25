@@ -31,7 +31,8 @@ class MascotScreen extends ViewGroup {
 
     private final Bitmap off;
     private final Bitmap[] asleep, awake;
-    private final Paint pixels = new Paint();   // no smoothing: the squares stay sharp
+    private final Paint pixels = new Paint();
+    { pixels.setFilterBitmap(false); }   // Android smooths enlarged pictures unless told not to; the squares stay sharp
     private final RectF art = new RectF();
     private final Key talk, mute, power;
     private final Prefs prefs;

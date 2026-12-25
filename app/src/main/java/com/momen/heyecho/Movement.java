@@ -38,7 +38,7 @@ class Movement {
     private int[] before;
     private int moving;
     private long opened, last;
-    private volatile boolean over;
+    private volatile boolean over, watched;
 
     /** done gets true for movement, false when the time is up or there is no camera to use. Called once, on its own thread. */
     Movement(Context c, long limit, Consumer<Boolean> done) { context = c; this.limit = limit; this.done = done; }
@@ -49,6 +49,9 @@ class Movement {
         handler.postDelayed(() -> finish(false), limit);
         handler.post(this::open);
     }
+
+    /** Whether the camera gave pictures to compare. Without them, "nothing moved" means nothing. */
+    boolean watched() { return watched; }
 
     /** Ends without an answer. */
     void close() {
@@ -142,6 +145,7 @@ class Movement {
             last = now;
             Image.Plane y = i.getPlanes()[0];
             int[] grid = grid(y.getBuffer(), i.getWidth(), i.getHeight(), y.getRowStride(), y.getPixelStride());
+            watched |= before != null;
             int m = before == null ? 0 : moved(before, grid);
             moving = m == 0 ? 0 : moving + m;
             before = grid;
