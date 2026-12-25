@@ -182,7 +182,7 @@ class MascotScreen extends ViewGroup {
             setMinWidth(0);
             setMinHeight(0);
             setAllCaps(false);
-            setSingleLine();
+            setMaxLines(1);
             setTextSize(17);
             setGravity(Gravity.CENTER);
             setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
