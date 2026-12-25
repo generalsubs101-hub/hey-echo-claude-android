@@ -58,12 +58,13 @@ does not come from its store.
 
 Claude reaches your phone through your own private internet address.
 
+**New to this? Follow the [step-by-step guide with pictures](docs/phone-control.md).** The short version:
+
 1. In Hey Echo, open **Phone control**. **Get address** and **Get token** open the right pages of ngrok. Make a free account there and copy
    your free address (like `name.ngrok-free.dev`) and your **authtoken**. Each phone needs its own address.
 2. On the same page turn on **Let Claude use my phone**, then add the address and the token under **Connection to Claude**.
-3. On [claude.ai](https://claude.ai), open Settings, Connectors, and add a **custom connector**. Name it "My phone".
-   Use **Copy link** for its address and **Copy key** for its key. The key goes in a request header:
-   `Authorization`, with the value `Bearer` followed by a space and the key.
+3. On [claude.ai](https://claude.ai/customize/connectors), add a **custom connector**. Paste **Copy link** as its server URL, name it "My phone",
+   choose **API key** as the sign-in method, paste **Copy key**, and send it as **Authorization: Bearer**.
 4. Choose there which tools may run without asking you each time ("Always allow"). That removes Claude's own question in chats. In voice calls Claude may
    still ask once for each tool; that is a [known Claude issue](https://github.com/anthropics/claude-ai-mcp/issues/1245), not a Hey Echo setting.
 5. After an update of this app, refresh the connector so that Claude sees new tools.
