@@ -58,6 +58,15 @@ Approved 2026-12-23. Not standalone: Claude's own voice call does the talking.
 - The end is noticed 0.2 s after Claude's call notification goes away and nothing records; without that notification, after 3 s.
 - Look at it without a call: `am broadcast -n com.momen.heyecho/.ControlReceiver -a BYE`.
 
+## Mascot on the full screen
+
+- The user's choice (2026-12-25), after a home screen widget was turned down: the orange pixel mascot fills the screen of a phone that stays at home.
+  Asleep while waiting, awake during a call, grey when off. Pictures: `docs/mascot/make.py`.
+- `MascotActivity` has its own task, so returning to it never passes the settings page. `MascotActivity.last` tells which of the two was in front.
+- While Claude's window opens, `ClaudeUi` covers it with a live `MascotScreen` instead of a still picture, locked to the current rotation.
+- Eyes or mascot, never both (`eyesOrMascot`). If Claude opens another app during the call, the eyes come, and the mascot returns after the call.
+- The hidden button over the camera hole leaves the mascot. The picture wanders a few pixels over the minutes against burn-in.
+
 ## Automatic unlock
 
 - User's choice (2026-12-23), after hearing the risk: the wake phrase alone opens a locked phone. No secret word, and no re-locking

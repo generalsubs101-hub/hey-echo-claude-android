@@ -146,6 +146,7 @@ final class Hands {
             EchoService s = EchoService.instance;
             if (s == null || !s.openPhone()) throw new No("The phone is locked. Ask the user to unlock it.");
         }
+        if (MascotActivity.visible) MascotActivity.aside = true;   // whatever opens now covers the mascot; it returns after the call
         Hands h = new Hands(ui);
         Log.i(ClaudeUi.TAG, "hands: " + name);
         boolean yes = a.optBoolean("user_said_yes", false);

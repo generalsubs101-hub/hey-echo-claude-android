@@ -16,6 +16,10 @@ It is a personal project, not made or supported by Anthropic.
 | "Start a Code session" | Sends a task to Claude Code on your computer when the call ends. |
 | "Thank you, goodbye" | The call ends and the eyes wink. |
 | Tap **Talk** or **End** on the widget | Starts or ends a call without the phrase. The widget also shows if Hey Echo is listening. |
+| Open **Mascot on the full screen** in the app | A pixel mascot fills the screen: asleep while it waits, awake during a call, grey when off. |
+
+The mascot page is for a phone on a stand or charger. It keeps the screen on, dim while the mascot sleeps, and turns with the phone. The
+camera eyes stay away while it shows. A hidden button lies over the front camera: tap it to leave, and the eyes are back.
 
 You can choose your own wake phrase. It is heard on the phone itself, without internet. It must be said alone, with a short pause
 after it, so talk in a meeting does not start a call.

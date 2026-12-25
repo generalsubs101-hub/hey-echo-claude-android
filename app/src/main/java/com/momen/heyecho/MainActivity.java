@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
@@ -93,6 +94,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         isResumed = true;
+        MascotActivity.last = false;
         if (scroll == null) return;
         startListener();
         shown = "";
@@ -128,18 +130,20 @@ public class MainActivity extends Activity {
 
     private boolean granted(String p) { return checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED; }
 
-    private void startListener() {
-        if (granted(PERMS[0]) && prefs.wakeOn()) startForegroundService(new Intent(this, EchoService.class));
+    private void startListener() { if (prefs.wakeOn()) listen(this); }
+
+    private static void listen(Context c) {
+        if (c.checkSelfPermission(PERMS[0]) == PackageManager.PERMISSION_GRANTED) c.startForegroundService(new Intent(c, EchoService.class));
     }
 
     /** Off stops everything: a running call, the listener, the link for phone control and the watch over Shizuku. */
-    private void turn(boolean on) {
-        prefs.setWakeOn(on);
-        if (on) { startListener(); return; }
+    static void turn(Context c, boolean on) {
+        new Prefs(c).setWakeOn(on);
+        if (on) { listen(c); return; }
         ClaudeUi ui = ClaudeUi.instance;
         // The call's own notification ends it even while Android has the accessibility service switched off.
         new Thread(() -> { if (!CallNotice.end() && ui != null && ui.inCall()) ui.endCall(); }, "HeyEchoOff").start();
-        stopService(new Intent(this, EchoService.class));
+        c.stopService(new Intent(c, EchoService.class));
     }
 
     // ---- pages
@@ -180,7 +184,7 @@ public class MainActivity extends Activity {
         l.addView(middle(words(on ? title(prefs.phrase()) : "Hey Echo is off", 32, TEXT, true)));
 
         LinearLayout power = card(l);
-        flip(power, 0, "Hey Echo", on ? "Turns everything on or off" : "Stays off, also after a restart", on, c -> { turn(c); refresh(); });
+        flip(power, 0, "Hey Echo", on ? "Turns everything on or off" : "Stays off, also after a restart", on, c -> { turn(this, c); refresh(); });
 
         int missing = 0;
         for (Need n : needs()) if (!n.ok) missing++;
@@ -201,6 +205,9 @@ public class MainActivity extends Activity {
         if (strips != null && strips.isRequestPinAppWidgetSupported())
             row(calls, R.drawable.ui_widget, "Home screen widget", "Talk and end with one tap", R.drawable.ui_next,
                     () -> strips.requestPinAppWidget(new android.content.ComponentName(this, StripWidget.class), null, null));
+
+        row(calls, R.drawable.ui_face, "Mascot on the full screen", "Sleeps until you call. Tap the front camera to leave.", R.drawable.ui_next,
+                () -> open(MascotActivity.open(this)));
 
         head(l, "Your phone");
         LinearLayout phone = card(l);

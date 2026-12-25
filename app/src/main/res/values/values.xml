@@ -8,4 +8,9 @@
         <item name="android:navigationBarColor">#1A1816</item>
         <item name="android:colorAccent">#F0A078</item>
     </style>
+    <style name="Mascot" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowBackground">#17151C</item>
+        <item name="android:statusBarColor">#00000000</item>
+        <item name="android:navigationBarColor">#00000000</item>
+    </style>
 </resources>

@@ -34,6 +34,17 @@
             </intent-filter>
         </activity>
 
+        <!-- The mascot on the full screen. It turns with the phone, also when Android's own rotation is locked. -->
+        <activity
+            android:name=".MascotActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboardHidden"
+            android:exported="false"
+            android:label="Hey Echo"
+            android:launchMode="singleTask"
+            android:screenOrientation="fullSensor"
+            android:taskAffinity="com.momen.heyecho.mascot"
+            android:theme="@style/Mascot" />
+
         <!-- "Eyes up": the camera, opened only by this app during a call. -->
         <activity
             android:name=".EyesActivity"

@@ -366,6 +366,8 @@ public class EchoService extends Service {
                 if (ui != null) {
                     ui.callEnded();   // also when no call came: the eyes go away
                     try { Hands.startWaiting(this, ui); } catch (RuntimeException e) { Log.e(TAG, "code session after the call", e); }
+                    if (MascotActivity.aside && !MascotActivity.visible) ui.startActivity(MascotActivity.open(this));
+                    MascotActivity.aside = false;
                 }
                 busy = false;
                 StripWidget.paint(this);

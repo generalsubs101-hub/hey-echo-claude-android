@@ -4,6 +4,7 @@ import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.AccessibilityServiceInfo;
 import android.accessibilityservice.GestureDescription;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.graphics.Bitmap;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
@@ -130,6 +131,10 @@ public class ClaudeUi extends AccessibilityService {
     }
 
     void goBackTo(String app) {
+        if (getPackageName().equals(app) && MascotActivity.last) {   // without the home screen in between, which would turn the phone upright
+            startActivity(MascotActivity.open(this));
+            return;
+        }
         performGlobalAction(GLOBAL_ACTION_HOME);
         Intent back = app == null ? null : getPackageManager().getLaunchIntentForPackage(app);
         if (back != null) { EchoService.sleep(300); startActivity(back.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
@@ -170,6 +175,9 @@ public class ClaudeUi extends AccessibilityService {
         AccessibilityNodeInfo mic = micSwitch();
         return mic != null && !mic.isChecked();
     }
+
+    /** The same without searching Claude's window, for a page that asks again and again. */
+    boolean mutedNow() { return CallNotice.inCall() ? CallNotice.muted() : hidden && mutedHidden; }
 
     void toggleMute() { setMuted(!muted()); }
 
@@ -286,25 +294,39 @@ public class ClaudeUi extends AccessibilityService {
     // ------------------------------------------------------------ a still picture of the screen, so Claude's window is never seen
 
     private volatile Bitmap still;
-    private ImageView cover;
+    private View cover;
+    private volatile boolean mascot;   // the cover is the mascot itself, awake, instead of a picture of it asleep
 
     /** Takes the picture and puts it up unseen, below the eyes. It stays in memory only and is dropped when the cover goes. */
     private synchronized void takeStill() {
-        if (still != null) return;
+        if (still != null || mascot) return;
+        if (MascotActivity.visible) {
+            mascot = true;
+            main.post(() -> addCover(View.INVISIBLE));
+            return;
+        }
         still = grab();
         if (still != null) main.post(() -> addCover(View.INVISIBLE));
     }
 
     private void addCover(int visibility) {
         Bitmap b = still;
-        if (b == null) return;
+        if (b == null && !mascot) return;
         if (cover == null) {
-            cover = new ImageView(this);
-            cover.setScaleType(ImageView.ScaleType.FIT_XY);
-            cover.setImageBitmap(b);
+            WindowManager.LayoutParams lp;
+            if (mascot) {
+                cover = new MascotScreen(this);
+                lp = overlay(-1, -1, 0, 0, WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
+                lp.screenOrientation = ActivityInfo.SCREEN_ORIENTATION_LOCKED;   // Claude's upright window must not turn it
+            } else {
+                ImageView picture = new ImageView(this);
+                picture.setScaleType(ImageView.ScaleType.FIT_XY);
+                picture.setImageBitmap(b);
+                cover = picture;
+                lp = overlay(b.getWidth(), b.getHeight(), 0, 0, WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
+            }
             // touches pass through: Android hides windows from this service when something touchable lies over them
-            getSystemService(WindowManager.class).addView(cover, overlay(b.getWidth(), b.getHeight(), 0, 0,
-                    WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE));
+            getSystemService(WindowManager.class).addView(cover, lp);
             main.postDelayed(dropCover, 9000);   // never leave a frozen picture on the screen
         }
         cover.setVisibility(visibility);
@@ -314,6 +336,8 @@ public class ClaudeUi extends AccessibilityService {
         if (cover != null) getSystemService(WindowManager.class).removeView(cover);
         cover = null;
         still = null;
+        mascot = false;
+        eyesOrMascot();
     };
 
     /** Shows the picture; returns once it is on the screen. */
@@ -330,7 +354,17 @@ public class ClaudeUi extends AccessibilityService {
 
     // ------------------------------------------------------------ the camera eyes
 
+    /** The mascot page came or went. */
+    void mascotMoved() { main.post(this::eyesOrMascot); }
+
+    /** One of the two shows a call, never both. */
+    private void eyesOrMascot() {
+        if (MascotActivity.visible || mascot) hideFace();
+        else if (inCall) showFace();
+    }
+
     private void showFace() {
+        if (MascotActivity.visible || mascot) return;
         if (face != null && face.leaving()) hideFace();   // a new call during the goodbye
         if (face != null) return;
         WindowManager wm = getSystemService(WindowManager.class);
