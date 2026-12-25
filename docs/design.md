@@ -67,6 +67,16 @@ Approved 2026-12-23. Not standalone: Claude's own voice call does the talking.
 - Eyes or mascot, never both (`eyesOrMascot`). If Claude opens another app during the call, the eyes come, and the mascot returns after the call.
 - The hidden button over the camera hole leaves the mascot. The picture wanders a few pixels over the minutes against burn-in.
 
+## Welcome home
+
+- The user's choice (2026-12-25): the phone that stays at home notices their other phone back on the Wi-Fi, then waits for movement, then gives a brief.
+- `HomeWatch`: ping every 20 s, plus Android's neighbour list through Shizuku (apps may not read it), because a sleeping phone may ignore pings.
+  The hardware address is learned the first time, so a new address from the router is found again. Gone = 15 minutes without a sign.
+- `Movement`: front camera, smallest picture, a 32 x 24 grid of brightness compared every 0.4 s. On only while waiting. Nothing is kept.
+- Android lets a service use the camera only if it was started with the app visible, so after a restart open the app once or show the mascot.
+- The brief is the recording `home.pcm` (`make_cue.py home`). It asks Claude only to look, not to send or change anything.
+- Try it: `ControlReceiver -a MOVE` (camera only, no call), `-a HOME` (as if the other phone just came back; movement opens a call).
+
 ## Automatic unlock
 
 - User's choice (2026-12-23), after hearing the risk: the wake phrase alone opens a locked phone. No secret word, and no re-locking

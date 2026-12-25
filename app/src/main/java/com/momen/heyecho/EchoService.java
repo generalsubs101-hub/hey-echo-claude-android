@@ -63,6 +63,7 @@ public class EchoService extends Service {
     private PhoneLink link;
     private Internet internet;
     private Keeper keeper;
+    private HomeWatch home;
 
     @Override
     public void onCreate() {
@@ -82,7 +83,7 @@ public class EchoService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         try {
-            startForeground(1, notice(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
+            front();
         } catch (RuntimeException e) {   // Android only lets a visible app start using the microphone
             Log.e(TAG, "cannot listen from the background, open the app", e);
             stopSelf();
@@ -94,9 +95,32 @@ public class EchoService extends Service {
             worker.start();
             controlChanged();
             keeper = new Keeper(this);
+            welcomeChanged();
             StripWidget.paint(this);
         }
         return START_STICKY;
+    }
+
+    /** With the camera too if welcome home is on, which Android grants only while the app is visible. Without it, movement can be seen only while the mascot shows. */
+    private void front() {
+        if (prefs.welcome() && checkSelfPermission(android.Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED) try {
+            startForeground(1, notice(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE | ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA);
+            return;
+        } catch (RuntimeException e) { Log.w(TAG, "no camera from the background: " + e); }
+        startForeground(1, notice(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
+    }
+
+    /** Starts or stops the watch for the user's other phone, after the switch or the address changed. */
+    synchronized void welcomeChanged() {
+        if (home != null) home.close();
+        home = prefs.welcome() ? new HomeWatch(this, prefs) : null;
+    }
+
+    /** As if the other phone had just come back: the next movement opens the brief. */
+    synchronized boolean tryWelcome() {
+        if (home == null) return false;
+        home.awaitMovement();
+        return true;
     }
 
     private Notification notice() {
@@ -353,13 +377,16 @@ public class EchoService extends Service {
 
     // ------------------------------------------------------------ the call
 
-    void wake(boolean look) {
+    void wake(boolean look) { wake(look ? "eyes" : null); }
+
+    /** ask = the recording Claude starts with: eyes ("Photo or video?"), home (the welcome-home brief), or null for the usual greeting. */
+    synchronized void wake(String ask) {
         if (busy) return;
         busy = true;   // the listener lets go of the microphone
         new Thread(() -> {
             try {
                 StripWidget.paint(this);
-                call(look);
+                call(ask);
             } finally {
                 ClaudeUi ui = ClaudeUi.instance;
                 callSince = 0;
@@ -402,8 +429,7 @@ public class EchoService extends Service {
                 | PowerManager.ACQUIRE_CAUSES_WAKEUP, "HeyEcho:screen").acquire(12000);
     }
 
-    /** eyes = Claude starts with "Photo or video?" instead of the greeting. */
-    private void call(boolean eyes) {
+    private void call(String ask) {
         for (int i = 0; i < 20 && someoneRecording(); i++) sleep(100);   // our own recorder closing
         ClaudeUi ui = ClaudeUi.instance;
         if (CallNotice.inCall()) {   // a call this app is not following, for example after an update: join it, don't open another
@@ -413,7 +439,7 @@ public class EchoService extends Service {
             return;
         }
         boolean locked = locked() && !openPhone();
-        Process request = eyes || prefs.greet() ? startRequest(eyes ? "eyes" : "cue") : null;   // gets ready while Claude opens
+        Process request = ask != null || prefs.greet() ? startRequest(ask != null ? ask : "cue") : null;   // gets ready while Claude opens
         String openApp = Shell.frontApp();
         if (locked) screenOn();
         else if (ui != null) ui.coverOn();   // Claude opens behind a picture of the screen
@@ -623,6 +649,7 @@ public class EchoService extends Service {
         running = false;
         instance = null;
         if (keeper != null) keeper.close();
+        if (home != null) home.close();
         if (internet != null) internet.close();
         if (link != null) link.close();
         StripWidget.paint(this);

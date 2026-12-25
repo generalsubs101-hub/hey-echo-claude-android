@@ -37,7 +37,7 @@ public class MainActivity extends Activity {
             TEXT = Color.rgb(245, 240, 234), DIM = Color.rgb(184, 174, 163), ACCENT = Color.rgb(240, 160, 120), INK = Color.rgb(33, 30, 27);
     private static final String[] PERMS = {Manifest.permission.RECORD_AUDIO, Manifest.permission.POST_NOTIFICATIONS,
             Manifest.permission.CAMERA};
-    private static final int HOME = 0, WAKE = 1, CONTROL = 2, UNLOCK = 3, SETUP = 4;
+    private static final int HOME = 0, WAKE = 1, CONTROL = 2, UNLOCK = 3, SETUP = 4, WELCOME = 5;
 
     private Prefs prefs;
     private Unlocker lock;
@@ -168,6 +168,7 @@ public class MainActivity extends Activity {
         else if (page == CONTROL) control(l);
         else if (page == UNLOCK) unlock(l);
         else if (page == SETUP) setup(l);
+        else if (page == WELCOME) welcome(l);
         else home(l);
         int y = scroll.getScrollY();
         scroll.removeAllViews();
@@ -213,6 +214,7 @@ public class MainActivity extends Activity {
         LinearLayout phone = card(l);
         row(phone, R.drawable.ui_phone, "Phone control", prefs.control() ? "On during calls" : "Off", R.drawable.ui_next, () -> go(CONTROL));
         row(phone, R.drawable.ui_lock, "Automatic unlock", lock.on() ? "On" : "Off", R.drawable.ui_next, () -> go(UNLOCK));
+        row(phone, R.drawable.ui_home, "Welcome home", prefs.welcome() ? "On" : "Off", R.drawable.ui_next, () -> go(WELCOME));
         if (missing == 0) row(phone, R.drawable.ui_check, "Setup", left, R.drawable.ui_next, () -> go(SETUP));
     }
 
@@ -349,6 +351,43 @@ public class MainActivity extends Activity {
         foot(l, (note.isEmpty() ? "" : note + "\n\n") + "Claude never gets your PIN. After one wrong PIN, automatic unlock turns itself off.");
     }
 
+    private void welcome(LinearLayout l) {
+        top(l, "Welcome home");
+        about(l, "Brief me when I come home", "For a phone that always stays at home. When your other phone is back on this Wi-Fi after 15 minutes or more, this one waits "
+                + "for movement in front of its camera. Then Claude welcomes you and tells you what is new.", prefs.welcome(), c -> {
+            if (c && prefs.homePhone().isEmpty()) { say("Add your other phone first."); return; }
+            prefs.setWelcome(c);
+            welcomeChanged();
+            say("");
+        });
+
+        head(l, "Your other phone");
+        LinearLayout c = card(l);
+        act(c, "Its address on your Wi-Fi", prefs.homePhone().isEmpty() ? "Not set" : prefs.homePhone(), prefs.homePhone().isEmpty() ? "Add" : "Edit", () ->
+                ask("Your other phone's address", "Like 192.168.1.20", prefs.homePhone(), InputType.TYPE_CLASS_PHONE, t -> {
+                    if (!t.matches("(10|192\\.168|172\\.(1[6-9]|2\\d|3[01]))(\\.\\d{1,3}){2,3}") || t.split("\\.").length != 4)
+                        return "Type the IP address from that phone's Wi-Fi settings, like 192.168.1.20";
+                    prefs.setHomePhone(t);
+                    prefs.setWelcome(true);
+                    welcomeChanged();
+                    note = "Saved and on.";
+                    return null;
+                }));
+        row(c, 0, "Where to find it", "On that phone: Settings, Wi-Fi, the wheel beside your network, IP address", 0, null);
+        if (prefs.welcome()) pair(c, button("Try it now", 0, true, () -> {
+            EchoService s = EchoService.instance;
+            say(s != null && s.tryWelcome() ? "Step away, then walk past the front camera. A Claude call opens." : "Turn Hey Echo on first.");
+        }), null);
+        foot(l, (note.isEmpty() ? "" : note + "\n\n") + "The camera is on only while this phone waits for you, at most 30 minutes. Its pictures are never kept or sent. "
+                + "Anyone who walks by then can start the brief, and hears it.");
+    }
+
+    /** The listener starts again as well, because Android lets it use the camera only from the moment the app is open. */
+    private void welcomeChanged() {
+        startListener();
+        if (EchoService.instance != null) EchoService.instance.welcomeChanged();
+    }
+
     private void setup(LinearLayout l) {
         top(l, "Setup");
         List<Need> ready = new ArrayList<>(), missing = new ArrayList<>();
@@ -369,7 +408,7 @@ public class MainActivity extends Activity {
     private List<Need> needs() {
         List<Need> l = new ArrayList<>();
         l.add(new Need("Microphone", "Hears your phrase", granted(PERMS[0]), "Allow", this::permit));
-        l.add(new Need("Camera", "For \"eyes up\"", granted(PERMS[2]), "Allow", this::permit));
+        l.add(new Need("Camera", "For \"eyes up\" and welcome home", granted(PERMS[2]), "Allow", this::permit));
         l.add(new Need("Shizuku running", "Opens calls and phone control. It stops when the phone restarts.", Shell.running(), "Open Shizuku", () -> openOrGet(ClaudeUi.SHIZUKU)));
         l.add(new Need("Shizuku permission", "Lets Hey Echo use Shizuku", Shell.ready(), "Allow", Shell::askPermission));
         l.add(new Need("Notification access", "Mutes while Claude is hidden", CallNotice.ready(), "Open settings",

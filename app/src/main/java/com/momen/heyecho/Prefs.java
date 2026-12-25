@@ -30,6 +30,15 @@ final class Prefs {
     boolean askFirst() { return p.getBoolean("ask_first", false); }
     void setAskFirst(boolean v) { p.edit().putBoolean("ask_first", v).apply(); }
 
+    /** Welcome home: the address of the user's other phone on the home Wi-Fi, and its hardware address there once it was seen. */
+    boolean welcome() { return p.getBoolean("welcome", false) && !homePhone().isEmpty(); }
+    void setWelcome(boolean v) { p.edit().putBoolean("welcome", v).apply(); }
+    String homePhone() { return p.getString("home_phone", ""); }
+    void setHomePhone(String address) { p.edit().putString("home_phone", address).remove("home_id").apply(); }
+    void moveHomePhone(String address) { p.edit().putString("home_phone", address).apply(); }
+    String homeId() { return p.getString("home_id", ""); }
+    void setHomeId(String id) { p.edit().putString("home_id", id).apply(); }
+
     /** The secret Claude needs to reach this phone; made on the phone the first time it is asked for. */
     synchronized String key() {
         String k = p.getString("key", "");
