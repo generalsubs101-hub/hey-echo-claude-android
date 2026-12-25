@@ -110,6 +110,17 @@ public class MascotActivity extends Activity {
     protected void onResume() {
         super.onResume();
         last = true;
+        hideBars();
+    }
+
+    /** Again once Claude's window is gone: hiding them in onResume is lost while another window still has the focus. */
+    @Override
+    public void onWindowFocusChanged(boolean has) {
+        super.onWindowFocusChanged(has);
+        if (has) hideBars();
+    }
+
+    private void hideBars() {
         WindowInsetsController bars = getWindow().getInsetsController();
         if (bars != null) {
             bars.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
