@@ -197,6 +197,11 @@ public class MainActivity extends Activity {
         flip(calls, R.drawable.ui_chat, "Claude greets me first", "As soon as the call opens", prefs.greet(), prefs::setGreet);
         row(calls, R.drawable.ui_voice, "Claude's voice and speed", "In the Claude app's voice settings", R.drawable.ui_out, () -> openOrGet(ClaudeUi.CLAUDE));
 
+        android.appwidget.AppWidgetManager strips = getSystemService(android.appwidget.AppWidgetManager.class);
+        if (strips != null && strips.isRequestPinAppWidgetSupported())
+            row(calls, R.drawable.ui_widget, "Home screen widget", "Talk and end with one tap", R.drawable.ui_next,
+                    () -> strips.requestPinAppWidget(new android.content.ComponentName(this, StripWidget.class), null, null));
+
         head(l, "Your phone");
         LinearLayout phone = card(l);
         row(phone, R.drawable.ui_phone, "Phone control", prefs.control() ? "On during calls" : "Off", R.drawable.ui_next, () -> go(CONTROL));
@@ -263,6 +268,17 @@ public class MainActivity extends Activity {
         about(l, "Ask me again before sending or deleting", "When this is off, Claude does what you ask at once, including sending, deleting, app permissions, "
                 + "installs and accounts. A misheard request is done too. Works from your next call.", prefs.askFirst(), prefs::setAskFirst);
 
+        boolean fresh = prefs.address().isEmpty() || prefs.token().isEmpty();
+        if (fresh) {
+            head(l, "New to ngrok?");
+            LinearLayout n = card(l);
+            outline(n);
+            row(n, R.drawable.ui_out, "Get your address and token", "ngrok gives this phone its own private address, so Claude can reach it. "
+                    + "Make a free account there, copy both, then add them below.", 0, null);
+            pair(n, button("Get address", 0, true, () -> web("https://dashboard.ngrok.com/domains")),
+                    button("Get token", 0, true, () -> web("https://dashboard.ngrok.com/get-started/your-authtoken")));
+        }
+
         head(l, "Connection to Claude");
         LinearLayout c = card(l);
         boolean up = Internet.status.startsWith("Connected"), trying = Internet.status.startsWith("Connecting");
@@ -285,6 +301,7 @@ public class MainActivity extends Activity {
                     controlChanged();
                     return null;
                 }));
+        if (!fresh) row(c, 0, "ngrok website", "Your address and token are there", R.drawable.ui_out, () -> web("https://dashboard.ngrok.com/get-started/your-authtoken"));
         act(c, "Key", "Lets Claude in. Keep it private.", "New", () -> show(new AlertDialog.Builder(this)
                 .setMessage("Make a new key? The old one stops working at once.")
                 .setPositiveButton("New key", (d, w) -> { prefs.newKey(); controlChanged(); say("New key made. Copy it into Claude's connector page."); })
@@ -400,6 +417,8 @@ public class MainActivity extends Activity {
         try { if (i != null) startActivity(i); } catch (android.content.ActivityNotFoundException ignored) { }
     }
 
+    private void web(String link) { open(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(link))); }
+
     /** One text to type. The answer says what is wrong with it, or null once it is saved. */
     private void ask(String title, String hint, String value, int type, java.util.function.Function<String, String> save) {
         EditText e = new EditText(this);
@@ -436,7 +455,7 @@ public class MainActivity extends Activity {
 
     // ---- pieces
 
-    private static String title(String s) {
+    static String title(String s) {
         StringBuilder b = new StringBuilder();
         for (String w : s.split(" ")) if (!w.isEmpty()) b.append(b.length() == 0 ? "" : " ").append(Character.toUpperCase(w.charAt(0))).append(w.substring(1));
         return b.toString();

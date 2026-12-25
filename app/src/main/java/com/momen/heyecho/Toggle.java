@@ -23,6 +23,13 @@ final class Toggle extends CompoundButton {
     @Override
     protected void onMeasure(int w, int h) { setMeasuredDimension(Math.round(52 * dp), Math.round(48 * dp)); }
 
+    /** CompoundButton redraws only for a button drawable, and this one has none: without this a tap is saved but not shown. */
+    @Override
+    protected void drawableStateChanged() {
+        super.drawableStateChanged();
+        invalidate();
+    }
+
     @Override
     protected void onDraw(Canvas c) {
         float top = 8 * dp, r = 16 * dp, x = (isChecked() ? 36 : 16) * dp;

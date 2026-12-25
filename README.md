@@ -15,6 +15,7 @@ It is a personal project, not made or supported by Anthropic.
 | "Open Spotify", "Turn on location" | Claude opens apps, taps, scrolls, types and changes settings. |
 | "Start a Code session" | Sends a task to Claude Code on your computer when the call ends. |
 | "Thank you, goodbye" | The call ends and the eyes wink. |
+| Tap **Talk** or **End** on the widget | Starts or ends a call without the phrase. The widget also shows if Hey Echo is listening. |
 
 You can choose your own wake phrase. It is heard on the phone itself, without internet. It must be said alone, with a short pause
 after it, so talk in a meeting does not start a call.
@@ -47,6 +48,7 @@ most likely to behave differently.
    - Accessibility
    - Claude as the default assistant
 5. Say **"Hey Echo"**.
+6. Optional: tap **Home screen widget** in Hey Echo to put the widget on your home screen.
 
 **If Android says "Restricted setting"** when you turn on Accessibility or Notification access: open the phone's Settings, Apps,
 Hey Echo, tap the three dots at the top, choose **Allow restricted settings**, and try again. Android does this for every app that
@@ -56,8 +58,9 @@ does not come from its store.
 
 Claude reaches your phone through your own private internet address.
 
-1. Make a free ngrok account. Copy your **authtoken**, and your free address under **Domains** (like `name.ngrok-free.dev`).
-2. In Hey Echo, under **Phone control**: turn on **Let Claude use my phone**, then add the address and the token under **Connection to Claude**.
+1. In Hey Echo, open **Phone control**. **Get address** and **Get token** open the right pages of ngrok. Make a free account there and copy
+   your free address (like `name.ngrok-free.dev`) and your **authtoken**. Each phone needs its own address.
+2. On the same page turn on **Let Claude use my phone**, then add the address and the token under **Connection to Claude**.
 3. On [claude.ai](https://claude.ai), open Settings, Connectors, and add a **custom connector**. Name it "My phone".
    Use **Copy link** for its address and **Copy key** for its key. The key goes in a request header:
    `Authorization`, with the value `Bearer` followed by a space and the key.
@@ -76,7 +79,8 @@ Never share the token or the key. Whoever has the key can use your phone during 
 - **Automatic unlock** is off by default. With it on, anyone who says your phrase near your phone can open it. The PIN is encrypted
   and stays on the phone. One wrong PIN switches it off.
 - **After a restart** unlock the phone once by hand. Hey Echo then starts Shizuku again by itself, if Wi-Fi is on.
-- **"Ongoing call" pop-up:** to hide it, open Settings, Notifications, Claude, **Voice mode**, and turn off **Show as pop-up**.
+- **"Ongoing call" pop-up:** to hide it, open Settings, Notifications, Claude, **Voice mode**, and turn off **Show as pop-up**
+  (on Honor: untick **Banners**). It can cover a widget at the top of the screen.
   Leave the notification itself on, because muting uses it.
 - **A Claude app update can break things**, because this app works with Claude's own windows and notifications.
 

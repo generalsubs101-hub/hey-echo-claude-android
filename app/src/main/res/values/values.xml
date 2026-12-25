@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ui_why">Shows the call status bar and presses Claude\'s own mute and end buttons. If you turn on phone control, Claude can also see the screen, tap and type in other apps, only during a Hey Echo call.</string>
+    <string name="strip_why">Start or end a call with one tap, and see if Hey Echo is listening.</string>
     <style name="Echo" parent="@android:style/Theme.DeviceDefault.NoActionBar">
         <item name="android:windowBackground">#1A1816</item>
         <item name="android:statusBarColor">#1A1816</item>

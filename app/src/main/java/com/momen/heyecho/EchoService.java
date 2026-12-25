@@ -51,6 +51,7 @@ public class EchoService extends Service {
     private volatile boolean running;
     private volatile boolean busy;        // a call or a photo owns the microphone
     private volatile boolean inCall;
+    private volatile long callSince;      // when the call went live, 0 outside a call
     private volatile int eyesSession = -1;
     private volatile boolean reload;      // settings changed
     private volatile String tryPhrase;    // "Try it" in settings
@@ -93,6 +94,7 @@ public class EchoService extends Service {
             worker.start();
             controlChanged();
             keeper = new Keeper(this);
+            StripWidget.paint(this);
         }
         return START_STICKY;
     }
@@ -120,7 +122,11 @@ public class EchoService extends Service {
     void settingsChanged() {
         reload = true;
         getSystemService(NotificationManager.class).notify(1, notice());
+        StripWidget.paint(this);
     }
+
+    boolean busy() { return busy; }
+    long callSince() { return callSince; }
 
     /** Listens 7 s for this phrase and reports whether it was heard clearly. */
     void tryPhrase(String phrase, Consumer<Boolean> done) {
@@ -352,14 +358,17 @@ public class EchoService extends Service {
         busy = true;   // the listener lets go of the microphone
         new Thread(() -> {
             try {
+                StripWidget.paint(this);
                 call(look);
             } finally {
                 ClaudeUi ui = ClaudeUi.instance;
+                callSince = 0;
                 if (ui != null) {
                     ui.callEnded();   // also when no call came: the eyes go away
                     try { Hands.startWaiting(this, ui); } catch (RuntimeException e) { Log.e(TAG, "code session after the call", e); }
                 }
                 busy = false;
+                StripWidget.paint(this);
             }
         }, "HeyEchoCall").start();
     }
@@ -423,6 +432,8 @@ public class EchoService extends Service {
     private void follow() {
         ClaudeUi ui = ClaudeUi.instance;
         inCall = true;
+        callSince = SystemClock.elapsedRealtime();
+        StripWidget.paint(this);
         Thread eyes = new Thread(this::followVoices, "HeyEchoEyes");
         eyes.start();
         int quiet = 0;
@@ -612,6 +623,7 @@ public class EchoService extends Service {
         if (keeper != null) keeper.close();
         if (internet != null) internet.close();
         if (link != null) link.close();
+        StripWidget.paint(this);
         super.onDestroy();
     }
 

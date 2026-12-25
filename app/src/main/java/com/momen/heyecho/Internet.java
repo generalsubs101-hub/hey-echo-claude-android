@@ -62,7 +62,7 @@ final class Internet {
                 String code = e instanceof com.ngrok.NgrokException ? String.valueOf(((com.ngrok.NgrokException) e).getCode()) : "";
                 String why = String.valueOf(e.getMessage()).replace(token, "(token)");
                 boolean badToken = why.contains("authtoken") || (why + code).matches("(?s).*ERR_NGROK_1(?!08)\\d\\d\\b.*");   // 108: too many sessions, passes
-                if (open) status = badToken ? "ngrok did not accept the token. Copy it again and press Connect."
+                if (open) status = badToken ? "ngrok did not accept the token. Copy it again, then tap Change."
                         : "Could not connect: " + (why.length() > 160 ? why.substring(0, 160) : why);
                 Log.w(EchoService.TAG, "internet link failed: " + e.getClass().getSimpleName() + " " + code);
                 if (badToken) return;   // trying again cannot help
