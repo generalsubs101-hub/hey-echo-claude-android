@@ -8,3 +8,4 @@ app/src/main/assets/model/
 __pycache__/
 cue_tmp.mp3
 docs/checklist.html
+node_modules/

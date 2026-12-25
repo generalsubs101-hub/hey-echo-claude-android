@@ -24,8 +24,18 @@ public class MascotActivity extends Activity {
     /** The last of this app's own pages that was in front was this one, not the settings. */
     static volatile boolean last;
 
+    private static MascotScreen shown;
+
     private MascotScreen screen;
     private View way;
+    private boolean night;
+    private final Runnable clock = new Runnable() {
+        @Override public void run() {
+            int hour = java.time.LocalTime.now().getHour();
+            if (night != (hour >= 23 || hour < 7)) bright(screen.mode());
+            way.postDelayed(this, 60_000);
+        }
+    };
 
     static Intent open(Context c) {
         return new Intent(c, MascotActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION);
@@ -41,7 +51,8 @@ public class MascotActivity extends Activity {
         getWindow().setDecorFitsSystemWindows(false);
 
         FrameLayout all = new FrameLayout(this);
-        screen = new MascotScreen(this);
+        screen = new MascotScreen(this, true);
+        shown = screen;
         all.addView(screen, new FrameLayout.LayoutParams(-1, -1));
         way = new View(this);
         way.setContentDescription("Leave the mascot");
@@ -73,9 +84,15 @@ public class MascotActivity extends Activity {
         way.setTranslationY(Math.max(0, Math.min(h - size, y - size / 2f)));
     }
 
+    /** The room is on the screen, so a picture of it can stand in for it while Claude's window opens. */
+    static boolean living() { return visible && shown != null && shown.living(); }
+
+    /** The room lives all day: gentle by day, faint in the hours it sleeps (the same hours as in docs/mascot/room). */
     private void bright(MascotScreen.Mode m) {
+        int hour = java.time.LocalTime.now().getHour();
+        night = hour >= 23 || hour < 7;
         WindowManager.LayoutParams p = getWindow().getAttributes();
-        p.screenBrightness = m == MascotScreen.Mode.ASLEEP ? 0.12f : m == MascotScreen.Mode.OFF ? 0.04f
+        p.screenBrightness = m == MascotScreen.Mode.ASLEEP ? (screen != null && screen.living() && !night ? 0.35f : 0.1f) : m == MascotScreen.Mode.OFF ? 0.04f
                 : WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
         getWindow().setAttributes(p);
     }
@@ -103,6 +120,7 @@ public class MascotActivity extends Activity {
         super.onStart();
         visible = true;
         aside = false;
+        way.postDelayed(clock, 60_000);
         tell();
     }
 
@@ -132,7 +150,15 @@ public class MascotActivity extends Activity {
     protected void onStop() {
         super.onStop();
         visible = false;
+        way.removeCallbacks(clock);
         tell();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (shown == screen) shown = null;
+        screen.closeRoom();
+        super.onDestroy();
     }
 
     private static void tell() {

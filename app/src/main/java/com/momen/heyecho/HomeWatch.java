@@ -205,13 +205,15 @@ class HomeWatch {
      * and the new address of one that moved.
      */
     static boolean known(String[] at, String[] ids, boolean[] answers, String list) {
-        boolean there = false;
+        boolean there = false, sure = false;
+        for (int i = 0; i < at.length; i++) sure |= answers[i] && ids[i] != null && !ids[i].isEmpty() && ids[i].equals(find(list, at[i], null));
         for (int i = 0; i < at.length; i++) {
             if (ids[i] == null || ids[i].isEmpty()) ids[i] = "-";
             String idAt = find(list, at[i], null);
             if (answers[i] && ids[i].equals("-")) {
-                if (idAt != null) ids[i] = idAt;
-                there = true;
+                // Another address is known already: only believe this one is the same phone while that one is silent.
+                if (idAt != null && !sure) ids[i] = idAt;
+                there |= idAt == null || ids[i].equals(idAt);
             } else if (answers[i] && (idAt == null || idAt.equals(ids[i]))) there = true;   // else the router gave this address to something else
             else if (!ids[i].equals("-")) {
                 String now = find(list, null, ids[i]);

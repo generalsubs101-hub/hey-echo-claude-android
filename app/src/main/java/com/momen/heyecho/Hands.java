@@ -137,7 +137,20 @@ final class Hands {
     }
 
     /** Runs one tool and returns MCP content. One at a time, so taps never overlap. */
-    static synchronized JSONArray run(String name, JSONObject a) throws No, JSONException {
+    /** What Claude does on this phone right now, or "", and how much it did so far. For the mascot, which works along. */
+    static volatile String doing = "";
+    static volatile int jobs;
+
+    static JSONArray run(String name, JSONObject a) throws No, JSONException {
+        doing = name.matches("[a-z_]+") ? name : "";
+        try {
+            JSONArray done = work(name, a);
+            jobs++;
+            return done;
+        } finally { doing = ""; }
+    }
+
+    private static synchronized JSONArray work(String name, JSONObject a) throws No, JSONException {
         ClaudeUi ui = ClaudeUi.instance;
         if (ui == null) throw new No("Hey Echo's accessibility access is off. Ask the user to turn it on in the Hey Echo app.");
         if (!ui.inCall()) throw new No("Phone control only works during a Hey Echo call. The user starts one by saying the wake phrase.");

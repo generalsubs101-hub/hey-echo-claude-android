@@ -9,14 +9,21 @@ import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.os.SystemClock;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.ViewGroup;
+import android.webkit.RenderProcessGoneDetail;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
 import android.widget.Button;
 
 /**
- * The mascot filling the screen: asleep while it waits for the wake phrase, awake during a call, grey when Hey Echo is off.
- * Three keys: Talk or End, Mute, and On/Off. Below the picture when the phone is upright, beside it when it lies on its side.
- * Shown by MascotActivity, and by ClaudeUi over Claude's window while a call opens. Drawn by docs/mascot/make.py.
+ * The mascot filling the screen. MascotActivity shows it alive, in a 3D room that is a page in this app (assets/room, made from
+ * docs/mascot/room): busy with itself while it waits for the wake phrase, with the user during a call, at work while Claude works.
+ * There are no keys then, except End and Mute during a call and On when Hey Echo is off.
+ * Until the room is there, or where it does not run, a flat drawing (docs/mascot/make.py) with three keys: Talk or End, Mute, and On/Off.
  */
 class MascotScreen extends ViewGroup {
     enum Mode { OFF, ASLEEP, CALLING, AWAKE }
@@ -41,8 +48,13 @@ class MascotScreen extends ViewGroup {
     private boolean muted, over;   // over: the call has ended, only the tidying up still runs
     private long changedAt;
     private Listener listener;
+    private WebView room;
+    private boolean living;   // the room is on the screen
+    private String told = "";
+    private int failures;
 
-    MascotScreen(Context c) {
+    /** alive: with the room. */
+    MascotScreen(Context c, boolean alive) {
         super(c);
         prefs = new Prefs(c);
         dp = getResources().getDisplayMetrics().density;
@@ -56,6 +68,83 @@ class MascotScreen extends ViewGroup {
         for (Key k : new Key[]{talk, mute, power}) addView(k);
         look();
         before = mode;
+        if (alive) openRoom();
+    }
+
+    boolean living() { return living; }
+
+    // ------------------------------------------------------------ the room
+
+    private void openRoom() {
+        try {
+            room = new WebView(getContext());
+        } catch (RuntimeException e) { Log.w(EchoService.TAG, "mascot room: no WebView", e); return; }   // being updated, or switched off
+        WebSettings s = room.getSettings();
+        s.setJavaScriptEnabled(true);   // only the page in this app; it can load nothing else
+        s.setBlockNetworkLoads(true);
+        s.setAllowContentAccess(false);
+        room.setBackgroundColor(0);
+        room.setAlpha(0);
+        room.setOverScrollMode(OVER_SCROLL_NEVER);
+        room.setHapticFeedbackEnabled(false);
+        room.setOnLongClickListener(v -> true);
+        room.setContentDescription("The mascot in its room");
+        room.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; }
+            @Override public void onPageFinished(WebView v, String url) {
+                v.evaluateJavascript("!!window.app", ok -> {
+                    if (v != room) return;
+                    if (!"true".equals(ok)) { Log.w(EchoService.TAG, "mascot room: did not start"); closeRoom(); return; }
+                    living = true;
+                    told = "";
+                    tell();
+                    keys();
+                    v.animate().alpha(1).setStartDelay(300).setDuration(FADE_MS);
+                    if (listener != null) listener.changed(mode);
+                });
+            }
+            /** Without this answer Android would end the whole app, the listening included. */
+            @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
+                Log.w(EchoService.TAG, "mascot room: its process ended, crashed=" + d.didCrash());
+                if (v == room) {
+                    closeRoom();
+                    if (++failures <= 3) postDelayed(() -> { if (room == null && isAttachedToWindow()) openRoom(); }, 60_000);
+                }
+                return true;
+            }
+        });
+        addView(room, 0, new LayoutParams(-1, -1));
+        room.loadUrl("file:///android_asset/room/index.html");
+    }
+
+    void closeRoom() {
+        WebView r = room;
+        room = null;
+        living = false;
+        if (r == null) return;
+        removeView(r);
+        r.destroy();
+        keys();
+        invalidate();
+        if (listener != null) listener.changed(mode);
+    }
+
+    /** Tells the room what happens, whenever that changes. */
+    private void tell() {
+        if (!living) return;
+        ClaudeUi ui = ClaudeUi.instance;
+        String now = "{mode:'" + (mode == Mode.OFF ? "off" : mode == Mode.CALLING ? "calling" : mode == Mode.AWAKE ? "call" : "wait") + "',muted:" + muted
+                + ",voice:" + (mode == Mode.AWAKE && ui != null && ui.voiceNow()) + ",tool:'" + Hands.doing + "',jobs:" + Hands.jobs + "}";
+        if (now.equals(told)) return;
+        told = now;
+        room.evaluateJavascript("app.set(" + now + ")", null);
+    }
+
+    /** In the room only the keys that are needed now. */
+    private void keys() {
+        talk.setVisibility(!living || mode == Mode.AWAKE ? VISIBLE : GONE);
+        mute.setVisibility(!living || mode == Mode.AWAKE ? VISIBLE : GONE);
+        power.setVisibility(!living || mode == Mode.OFF ? VISIBLE : GONE);
     }
 
     void onChange(Listener l) { listener = l; l.changed(mode); }
@@ -79,7 +168,8 @@ class MascotScreen extends ViewGroup {
     private final Runnable tick = new Runnable() {
         @Override public void run() {
             look();
-            invalidate();
+            tell();
+            if (!living) invalidate();
             boolean fading = SystemClock.uptimeMillis() - changedAt < FADE_MS;
             postDelayed(this, fading ? 16 : mode == Mode.AWAKE ? 80 : 200);
         }
@@ -100,6 +190,7 @@ class MascotScreen extends ViewGroup {
             before = mode;
             mode = now;
             changedAt = SystemClock.uptimeMillis();
+            keys();
             if (listener != null) listener.changed(now);
         }
         muted = quiet;
@@ -127,21 +218,31 @@ class MascotScreen extends ViewGroup {
         int mw = getMeasuredWidth(), mh = getMeasuredHeight();
         boolean side = mw > mh;
         int kw = (int) (side ? mw * 0.24f : mw * 0.27f), kh = (int) Math.min(64 * dp, side ? mh * 0.22f : mh * 0.1f);
-        for (int i = 0; i < getChildCount(); i++) getChildAt(i).measure(MeasureSpec.makeMeasureSpec(kw, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(kh, MeasureSpec.EXACTLY));
+        if (room != null) room.measure(MeasureSpec.makeMeasureSpec(mw, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(mh, MeasureSpec.EXACTLY));
+        for (Key k : new Key[]{talk, mute, power}) k.measure(MeasureSpec.makeMeasureSpec(kw, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(kh, MeasureSpec.EXACTLY));
     }
 
     @Override
     protected void onLayout(boolean changed, int l, int t, int r, int b) {
         int w = r - l, h = b - t, kw = talk.getMeasuredWidth(), kh = talk.getMeasuredHeight();
         boolean side = w > h;
-        float room = side ? w * 0.62f : w * 0.92f;
-        int scale = Math.max(1, (int) Math.min(room / W, (side ? h * 0.92f : h * 0.6f) / H));   // whole numbers keep the squares even
-        float x = side ? w * 0.06f + (room - W * scale) / 2 : (w - W * scale) / 2f, y = side ? (h - H * scale) / 2f : h * 0.42f - H * scale / 2f;
+        float space = side ? w * 0.62f : w * 0.92f;
+        int scale = Math.max(1, (int) Math.min(space / W, (side ? h * 0.92f : h * 0.6f) / H));   // whole numbers keep the squares even
+        float x = side ? w * 0.06f + (space - W * scale) / 2 : (w - W * scale) / 2f, y = side ? (h - H * scale) / 2f : h * 0.42f - H * scale / 2f;
         art.set(x, y, x + W * scale, y + H * scale);
+        if (room != null) room.layout(0, 0, w, h);
+        if (living) {   // side by side at the bottom, in the right corner when the phone lies on its side
+            int y0 = (int) (h * 0.95f) - kh, gap = (int) (12 * dp), x0 = side ? (int) (w * 0.96f) - 2 * kw - gap : (w - 2 * kw - gap) / 2;
+            talk.layout(x0, y0, x0 + kw, y0 + kh);
+            mute.layout(x0 + kw + gap, y0, x0 + 2 * kw + gap, y0 + kh);
+            power.layout((w - kw) / 2, y0, (w + kw) / 2, y0 + kh);
+            return;
+        }
+        Key[] all = {talk, mute, power};
         for (int i = 0; i < 3; i++) {
             int kx = side ? (int) (w * 0.71f) : (int) (w / 2f + (i - 1) * w * 0.3f - kw / 2f);
             int ky = side ? (int) (h / 2f + (i - 1) * h * 0.28f - kh / 2f) : (int) (h * 0.85f);
-            getChildAt(i).layout(kx, ky, kx + kw, ky + kh);
+            all[i].layout(kx, ky, kx + kw, ky + kh);
         }
     }
 

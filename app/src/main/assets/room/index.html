@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<!-- The living mascot, shown by MascotScreen.java. room.js is built from docs/mascot/room. No keys here: the app draws its own. -->
+<html lang="en"><head><meta charset="utf-8"><title>Mascot</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<style>
+html,body{height:100%;margin:0;overflow:hidden;background:#f4f2ef;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body.night{background:#1b1922}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#say{font-weight:500;position:fixed;left:16px;right:16px;top:max(64px,8vh);margin:0;text-align:center;font:500 18px/1.3 sans-serif;color:#6b5f52;pointer-events:none;transition:opacity .4s}
+.night #say{color:#b5aba1}
+@media(orientation:landscape){#say{top:20px}}
+</style></head><body data-app><p id="say"></p><script src="room.js"></script></body></html>

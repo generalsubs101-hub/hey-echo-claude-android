@@ -65,7 +65,13 @@ Approved 2026-12-23. Not standalone: Claude's own voice call does the talking.
 - `MascotActivity` has its own task, so returning to it never passes the settings page. `MascotActivity.last` tells which of the two was in front.
 - While Claude's window opens, `ClaudeUi` covers it with a live `MascotScreen` instead of a still picture, locked to the current rotation.
 - Eyes or mascot, never both (`eyesOrMascot`). If Claude opens another app during the call, the eyes come, and the mascot returns after the call.
-- The hidden button over the camera hole leaves the mascot. The picture wanders a few pixels over the minutes against burn-in.
+- Then alive, in a 3D room (user's choice, 2026-12-25): no keys, idle when idle with a surprise each day, working while Claude works, the room as bright as
+  the real time. `docs/mascot/room/room.js` (three.js) is built with `npm install && npm run build` into `assets/room/room.js`, shown in a `WebView`
+  that can load nothing else. `MascotScreen.tell()` passes on the state. The flat drawing stays as the fallback, and returns if the page's process dies.
+- What it knows of Claude's work: tools used on this phone (`Hands.doing`). Everything else gives no signal, so it also starts working when a call is
+  silent for 7 s. A Code session started in the call: 10 more minutes of work afterwards.
+- While Claude's window opens the page is stopped, so `ClaudeUi` covers it with a screenshot and nothing jumps.
+- The hidden button over the camera hole leaves the mascot. The flat picture wanders a few pixels over the minutes against burn-in.
 
 ## Welcome home
 

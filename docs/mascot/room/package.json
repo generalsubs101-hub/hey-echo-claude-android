@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "description": "The living mascot of Hey Echo. `npm install && npm run build` writes the page the app shows.",
+  "scripts": { "build": "esbuild room.js --bundle --minify --format=iife --target=chrome90 --outfile=../../../app/src/main/assets/room/room.js" },
+  "devDependencies": { "esbuild": "0.28.2", "three": "0.188.0" }
+}

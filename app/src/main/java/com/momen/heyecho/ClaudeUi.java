@@ -177,6 +177,8 @@ public class ClaudeUi extends AccessibilityService {
     }
 
     /** The same without searching Claude's window, for a page that asks again and again. */
+    /** A voice is heard in the call, the user's or Claude's. */
+    boolean voiceNow() { return talking; }
     boolean mutedNow() { return CallNotice.inCall() ? CallNotice.muted() : hidden && mutedHidden; }
 
     void toggleMute() { setMuted(!muted()); }
@@ -295,13 +297,15 @@ public class ClaudeUi extends AccessibilityService {
 
     private volatile Bitmap still;
     private View cover;
-    private volatile boolean mascot;   // the cover is the mascot itself, awake, instead of a picture of it asleep
+    private volatile boolean mascot;   // the cover shows the mascot: a picture of its room, or the flat drawing awake
 
     /** Takes the picture and puts it up unseen, below the eyes. It stays in memory only and is dropped when the cover goes. */
     private synchronized void takeStill() {
         if (still != null || mascot) return;
         if (MascotActivity.visible) {
+            boolean living = MascotActivity.living();   // the room stands still under Claude's window, so a picture of it fits without a jump
             mascot = true;
+            if (living) still = grab();
             main.post(() -> addCover(View.INVISIBLE));
             return;
         }
@@ -314,8 +318,8 @@ public class ClaudeUi extends AccessibilityService {
         if (b == null && !mascot) return;
         if (cover == null) {
             WindowManager.LayoutParams lp;
-            if (mascot) {
-                cover = new MascotScreen(this);
+            if (b == null) {
+                cover = new MascotScreen(this, false);
                 lp = overlay(-1, -1, 0, 0, WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
                 lp.screenOrientation = ActivityInfo.SCREEN_ORIENTATION_LOCKED;   // Claude's upright window must not turn it
             } else {
@@ -324,6 +328,7 @@ public class ClaudeUi extends AccessibilityService {
                 picture.setImageBitmap(b);
                 cover = picture;
                 lp = overlay(b.getWidth(), b.getHeight(), 0, 0, WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
+                if (mascot) lp.screenOrientation = ActivityInfo.SCREEN_ORIENTATION_LOCKED;
             }
             // touches pass through: Android hides windows from this service when something touchable lies over them
             getSystemService(WindowManager.class).addView(cover, lp);

@@ -19,7 +19,10 @@ It is a personal project, not made or supported by Anthropic.
 | Open **Mascot on the full screen** in the app | A pixel mascot fills the screen: asleep while it waits, awake during a call, grey when off. |
 | Come home (optional) | A phone that stays at home sees your other phone return, waits for movement, and Claude gives you a short brief. |
 
-The mascot page is for a phone on a stand or charger. It keeps the screen on, dim while the mascot sleeps, and turns with the phone. The
+The mascot page is for a phone on a stand or charger. The mascot lives there in a small 3D room and is busy with itself: it wanders, gets
+bored, paints the wall, and has another surprise every day. While Claude works in a call, it works too. The room follows the time: daylight,
+lamplight in the evening, asleep from 11 at night to 7. Tap it and it reacts. The only keys are End and Mute during a call. The page keeps the
+screen on, dimmed while nobody calls, and turns with the phone. The
 camera eyes stay away while it shows. A hidden button lies over the front camera: tap it to leave, and the eyes are back.
 
 **Welcome home** is for the same kind of phone. Give it your other phone's address on your Wi-Fi. When that phone was away for 15 minutes or
